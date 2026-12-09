@@ -25,7 +25,10 @@ const COPY_AS_IS = new Set(['.webp', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.
 const TEXT = new Set(['.html', '.js', '.css', '.mjs', '.json', '.xml', '.txt', '.svg']);
 
 // 站内绝对路径前缀表（只处理这些一级目录/文件，避免误伤）
-const ABS_PREFIXES = ['_next', 'images', 'zzz', 'zh', 'ru', 'en', 'app', 'chat-generator', 'comic-generator', 'what-is-this', 'whats-new', 'feedback', 'favicon.ico', 'eye-of-sauron.min.js', 'robots.txt', 'sitemap.xml'];
+// 只处理“静态资源”路径：路由链接（/zh、/app、工具页…）在 HTML 里保持原样，
+// 由 site/zzz/boot.js 在 hydration 之后统一补前缀，否则会与 RSC 数据不一致触发 React #418。
+const ASSET_PREFIXES = ['_next', 'zzz', 'favicon.ico', 'eye-of-sauron.min.js'];
+const ABS_PREFIXES = ASSET_PREFIXES;
 
 // kind: 'html' | 'js' | 'css' | 'none'
 function prefixPaths(s, kind) {
