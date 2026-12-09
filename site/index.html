@@ -125,9 +125,11 @@
   html.force-landscape .tab .en,html.force-landscape .tab .idx{display:none}
   html.force-landscape .icon-btn{width:32px;height:32px}
   html.force-landscape #solo,html.force-landscape #full,html.force-landscape #more,html.force-landscape #reload{display:none}
-  html.force-landscape #lsExit{display:inline-flex;align-items:center;justify-content:center;width:auto;
+  /* 只要漫画阅读器处于「横屏模式」（CSS 旋转 或 系统方向锁定）就给出退出入口 */
+  html.ls-mode #lsExit{display:inline-flex;align-items:center;justify-content:center;width:auto;
     padding:0 10px;height:32px;background:var(--lime);color:#0a0a0a;border-color:var(--lime);
     font-size:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+  @media (min-width:821px){html.ls-mode #lsExit{height:38px;font-size:13px}}
   html.force-landscape main{position:absolute;left:var(--ls-cx);top:var(--ls-cy);z-index:5;
     width:var(--ls-w);height:var(--ls-h);
     transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center;
@@ -257,6 +259,8 @@
   function syncOrientation() {
     var root = document.documentElement;
     var want = wantsLandscape();
+    root.classList.toggle('ls-mode', current === 'comic' && isCoarse() && !rotationUnlocked &&
+      (want || !!document.fullscreenElement));
     if (want) {
       root.classList.add('force-landscape');
       // 顶栏会因横屏而收窄，先应用类名再量高度，得到真实的内容区高度
