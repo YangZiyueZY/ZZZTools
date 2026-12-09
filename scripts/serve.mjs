@@ -14,6 +14,31 @@ let manifest = {};
 try { manifest = JSON.parse(await fs.readFile(path.join(ROOT, '__mirror_manifest.json'), 'utf8')); } catch {}
 
 /* ============================================================
+   首页与语言
+   /            -> 按 浏览器语言 / cookie / ?lang= 选中文或俄文或英文首页
+   /zh /ru /en  -> 对应语言首页（保留各自地址，工具页仍是 /zh/chat-generator 等）
+   /app         -> 标签页工作台（漫画阅读器强制横屏依赖它）
+   ============================================================ */
+const HOME_FILES = { zh: 'zh/index.html', ru: 'ru/index.html', en: 'en/index.html' };
+const HOME_CONTENT_LANG = { zh: 'zh-CN', ru: 'ru', en: 'en' };
+
+function pickHomeLang(req, url) {
+  const q = (url.searchParams.get('lang') || '').toLowerCase();
+  if (HOME_FILES[q]) return q;
+  const cookie = /(?:^|;\s*)zzz_lang=(zh|ru|en)\b/.exec(req.headers.cookie || '');
+  if (cookie) return cookie[1];
+  const al = String(req.headers['accept-language'] || '').toLowerCase();
+  for (const part of al.split(',')) {
+    const tag = part.trim().split(';')[0];
+    if (!tag) continue;
+    if (tag.startsWith('zh')) return 'zh';
+    if (tag.startsWith('ru')) return 'ru';
+    if (tag.startsWith('en')) return 'en';
+  }
+  return 'zh';
+}
+
+/* ============================================================
    绝区零工具箱 · 文案改写层
    镜像内容保持原样，出站时统一改写品牌与工具名称、并隐藏调平计算器。
    同时作用于 HTML、RSC 数据（text/x-component）与 JS chunk，
@@ -70,6 +95,13 @@ const server = http.createServer(async (req, res) => {
       return res.end(body);
     }
     let p = decodeURIComponent(u.pathname);
+    if (p === '/' || p === '/index.html') {
+      const lang = pickHomeLang(req, u);
+      return sendFile(res, path.join(ROOT, HOME_FILES[lang]), {
+        'content-language': HOME_CONTENT_LANG[lang],
+        'vary': 'Accept-Language, Cookie'
+      });
+    }
     const cands = [];
     if (p.endsWith('/')) cands.push(path.join(ROOT, p, 'index.html'), path.join(ROOT, p));
     else cands.push(path.join(ROOT, p), path.join(ROOT, p, 'index.html'));
@@ -78,14 +110,14 @@ const server = http.createServer(async (req, res) => {
   } catch (e) { res.writeHead(500); res.end('500 ' + e.message); }
 });
 
-async function sendFile(res, file) {
+async function sendFile(res, file, extraHeaders) {
   const f = await tryFile(file);
-  if (!f) { res.writeHead(404); return res.end('404'); }
+  if (!f) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('404'); }
   const raw = await fs.readFile(f);
   const ext = path.extname(f).toLowerCase();
   const ctype = MIME[ext] || 'application/octet-stream';
   const body = maybeRewrite(raw, ctype);
-  res.writeHead(200, { 'content-type': ctype, 'cache-control': 'no-store' });
+  res.writeHead(200, Object.assign({ 'content-type': ctype, 'cache-control': 'no-store' }, extraHeaders || {}));
   res.end(body);
 }
 

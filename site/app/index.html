@@ -174,7 +174,7 @@
 </head>
 <body>
 <header>
-  <a class="brand" href="/zh" target="_blank" rel="noopener" title="打开站点首页">
+  <a class="brand" id="brandLink" href="/zh" target="_blank" rel="noopener" title="打开站点首页">
     <span class="logo"></span>
     <span class="brand-text">
       <strong>绝区零工具箱</strong>
@@ -201,7 +201,7 @@
   </div>
 
   <div class="menu" id="menu" hidden>
-    <a href="/zh" data-prefix>首页<span class="k">home</span></a>
+    <a href="/zh" data-prefix data-home>首页<span class="k">home</span></a>
     <a href="/zh/comic-generator/combiner" data-prefix>图片合并器<span class="k">combiner</span></a>
     <a href="/zh/whats-new" data-prefix>变更日志<span class="k">changelog</span></a>
     <a href="/zh/what-is-this" data-prefix>关于项目<span class="k">about</span></a>
@@ -216,10 +216,13 @@
 
 <script>
 (function () {
-  // 语言前缀：/zh（默认）、/ru、或空（英文）
+  // 语言前缀：?lang=zh|ru|en（英文无前缀）；未指定时跟随浏览器语言，兜底中文
   var params = new URLSearchParams(location.search);
-  var LANG = params.get('lang');
-  if (LANG !== 'ru' && LANG !== 'zh' && LANG !== 'en') LANG = 'zh';
+  var LANG = (params.get('lang') || '').toLowerCase();
+  if (LANG !== 'ru' && LANG !== 'zh' && LANG !== 'en') {
+    var nav = ((navigator.languages && navigator.languages[0]) || navigator.language || 'zh').toLowerCase();
+    LANG = nav.indexOf('ru') === 0 ? 'ru' : nav.indexOf('zh') === 0 ? 'zh' : nav.indexOf('en') === 0 ? 'en' : 'zh';
+  }
   var PREFIX = LANG === 'en' ? '' : '/' + LANG;
 
   var PAGES = [
@@ -236,10 +239,13 @@
   var current = null;
   var rotationUnlocked = false;
 
-  /* 语言前缀应用到菜单链接 */
+  /* 语言前缀应用到菜单链接；英文没有语言前缀，首页用 /en */
+  var HOME_URL = LANG === 'en' ? '/en' : '/' + LANG;
   Array.prototype.forEach.call(menu.querySelectorAll('a[data-prefix]'), function (a) {
+    if (a.hasAttribute('data-home')) { a.setAttribute('href', HOME_URL); return; }
     a.setAttribute('href', PREFIX + a.getAttribute('href').replace(/^\/(zh|ru)/, ''));
   });
+  document.getElementById('brandLink').setAttribute('href', HOME_URL);
 
   function isCoarse() {
     return (window.matchMedia && window.matchMedia('(pointer:coarse)').matches) ||

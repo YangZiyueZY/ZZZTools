@@ -3,10 +3,25 @@
 把 [zenless.tools](https://zenless.tools) 的工具页抓成本地静态镜像，再在上面做的一层**品牌化 + 移动端优化**的外壳。
 项目根目录跑一个零依赖 Node 静态服务器，局域网内手机 / 平板 / 电脑都能直接打开。
 
-| 工具 | 本地路由 | 说明 |
+## 站点结构（层级）
+
+\`\`\`
+/                 首页（按浏览器语言自动匹配：中文 / 俄文 / 英文，可用 ?lang= 或 cookie 覆盖）
+├── /zh           中文首页          ├── /ru  俄文首页          ├── /en  英文首页
+├── /zh/chat-generator      聊天生成器  ── 英文 /chat-generator、俄文 /ru/chat-generator
+├── /zh/comic-generator     漫画阅读器  ── 手机竖屏打开会引导到 /app 并强制横屏
+├── /zh/comic-generator/combiner  图片合并器
+└── /app          标签页工作台（原有 iframe 切换器搬到这里；/#chat、/#comic 自动跳转过来）
+\`\`\`
+
+- **首页语言**：\`/ \` 优先看 \`?lang=zh|ru|en\`，其次 cookie \`zzz_lang\`（页内语言切换会写它），再按 \`Accept-Language\` 取第一个能识别的语言，都不匹配兜底中文；响应带 \`Content-Language\` 与 \`Vary: Accept-Language, Cookie\`。
+- **语言前缀首页保留**：\`/zh\`、\`/ru\`、\`/en\` 仍可各自直接访问，工具页也保持各自路径，不改变原有可分享链接。
+- **旧链接兼容**：\`/#chat\`、\`/#comic\`、\`/?tool=comic\` 会自动跳转到 \`/app\` 对应标签；\`/zigou\` 之类不存在的路径照常 404。
+
+| 工具 | 路由 | 说明 |
 | --- | --- | --- |
-| 聊天生成器 | \`/zh/chat-generator\` | 1:1 镜像，支持 7 类聊天块、头像、canvas 导出 |
-| 漫画阅读器 | \`/zh/comic-generator\` | 1:1 镜像；移动端竖屏打开会**自动横屏** |
+| 聊天生成器 | \`/zh/chat-generator\`（\`/chat-generator\`、\`/ru/chat-generator\`） | 1:1 镜像，支持 7 类聊天块、头像、canvas 导出 |
+| 漫画阅读器 | \`/zh/comic-generator\`（同上三种前缀） | 1:1 镜像；移动端竖屏打开会**自动横屏** |
 | 图片合并器 | \`/zh/comic-generator/combiner\` | 漫画阅读器的子页面 |
 
 > 调平计算器（\`/leveling-calculator\`）已按需求**整体删除**：路由文件、清单（manifest）、sitemap、所有入口链接和文案引用都已清理。
@@ -23,7 +38,9 @@ npm run serve            # = node scripts/serve.mjs 8099
 
 | 用途 | 链接 |
 | --- | --- |
-| 工具箱首页（推荐） | http://192.168.0.24:8099/ |
+| 首页（自动语言） | http://192.168.0.24:8099/ |
+| 中文 / 俄文 / 英文首页 | /zh · /ru · /en |
+| 标签页工作台 | http://192.168.0.24:8099/app |
 | 聊天生成器 | http://192.168.0.24:8099/zh/chat-generator |
 | 漫画阅读器 | http://192.168.0.24:8099/zh/comic-generator |
 | 本机 | http://127.0.0.1:8099/ |
@@ -44,11 +61,13 @@ journalctl --user -u zzz-mirror -f      # 看日志
 
 | 层 | 文件 | 作用 |
 | --- | --- | --- |
-| 外壳 / 首页 | \`site/index.html\` | 「绝区零工具箱」工作台：两个工具标签、刷新 / 单独打开 / 全屏 / 更多菜单、移动端自适应、强制横屏 |
+| 工作台 | \`site/app/index.html\` | 「绝区零工具箱」标签页工作台（原挂在 \`/\`）：两个工具标签、刷新 / 单独打开 / 全屏 / 更多菜单、移动端自适应、强制横屏 |
+| 首页路由 | \`scripts/serve.mjs\` 的 \`pickHomeLang\` | \`/\` 按 \`?lang\` → cookie → \`Accept-Language\` 选 \`site/{zh,ru,en}/index.html\` 返回 |
+| 英文首页 | \`site/en/index.html\` | 自建静态页（镜像里的英文首页早期被覆盖，这里按同样版式重做：英文横幅图 + 英文文案 + 语言切换） |
 | 运行时引导 | \`site/zzz/boot.js\` | 由 \`scripts/apply-shell.mjs\` 注入每个页面 \`<head>\` 第一行：嵌入式模式、移除社区区块与调平入口、文案兜底、移动端品牌名、漫画页强制横屏跳转 |
 | 主题样式 | \`site/zzz/theme.css\` | 隐藏调平计算器入口与「很棒的社区项目」区块、嵌入式模式隐藏页面自带顶栏/页脚、移动端自适应与安全区 |
 | 出站改写 | \`scripts/serve.mjs\` 的 \`rewriteText\` | 服务端统一改写 HTML / RSC / JS chunk 文案，保证 SSR 与客户端水合文字一致（无闪烁、无 hydration 报错） |
-| 注入脚本 | \`scripts/apply-shell.mjs\` | 幂等：给 24 个镜像 HTML 页面注入 boot.js（重复执行安全） |
+| 注入脚本 | \`scripts/apply-shell.mjs\` | 幂等：给全部 HTML 页面（首页 / 工具页 / 工作台）注入 boot.js（重复执行安全） |
 
 ### 文案替换表
 
@@ -84,12 +103,15 @@ systemctl --user restart zzz-mirror
 
 \`\`\`
 site/                      # 站点镜像根
-├── index.html             # ← 绝区零工具箱外壳（重写过）
+├── app/index.html         # ← 标签页工作台（原 / 的外壳）
+├── en/index.html          # ← 英文首页（自建）
+├── zh/index.html          # 中文首页（/ 命中中文时返回它）
+├── ru/index.html          # 俄文首页
 ├── zzz/boot.js            # ← 定制：运行时引导（注入到每个页面）
 ├── zzz/theme.css          # ← 定制：主题 / 隐藏 / 移动端样式
 ├── zh/chat-generator/index.html
 ├── zh/comic-generator/index.html
-├── zh/... ru/...          # 站点其它路由（24 个 HTML 路由）
+├── zh/... ru/...          # 站点其它路由
 ├── _next/static/          # JS chunks / CSS / 字体
 ├── images/                # 立绘、漫画章节图、贴纸、表情…
 └── __mirror_manifest.json # query URL → 本地文件 的回放表（已剔除 leveling 条目）
@@ -110,7 +132,7 @@ shots/                     # 线上 / 本地 / 差分截图
 | --- | --- |
 | 图片 | 3546 个 / 281 MB |
 | _next 静态产物 | 58 个 / 5.1 MB |
-| 镜像 HTML 路由 | 21 个（原 24 个，减去三个调平计算器路由） |
+| 镜像 HTML 路由 | 21 个（原 24 个，减去三个调平计算器路由）+ 自建的 /app 与 /en |
 | query URL 回放表 | 237 条（原 250 条） |
 
 ## 已知限制

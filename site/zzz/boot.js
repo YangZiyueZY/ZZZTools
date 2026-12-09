@@ -130,11 +130,28 @@
     }
   }
 
-  /* ---------- 4. 移动端漫画阅读器强制横屏 ---------- */
+  /* ---------- 4. 层级与跳转：旧链接兼容 / 语言链接 / 漫画强制横屏 ---------- */
   function isCoarsePointer() {
     return (window.matchMedia && window.matchMedia('(pointer:coarse)').matches) ||
       /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent);
   }
+
+  // 旧的 /#chat、/#comic（原先 / 是标签页工作台）转到 /app 对应标签
+  function legacyWorkbenchRedirect() {
+    if (embedded) return;
+    var path = location.pathname.replace(/\/index\.html$/, '/');
+    if (path !== '/') return;
+    var m = location.hash.match(/^#(chat|comic)$/);
+    var q = /[?&]tool=(chat|comic)\b/.exec(location.search);
+    var tool = m ? m[1] : (q ? q[1] : null);
+    if (!tool) return;
+    var lang = '';
+    var lq = /[?&]lang=(zh|ru|en)\b/.exec(location.search);
+    if (lq) lang = '?lang=' + lq[1];
+    location.replace('/app' + lang + '#' + tool);
+  }
+
+  // 移动端竖屏直接打开漫画阅读器 -> 进工作台，由工作台强制横屏
   function comicRedirect() {
     if (embedded || !isCoarsePointer()) return;
     var path = location.pathname.replace(/\/+$/, '');
@@ -142,7 +159,35 @@
     if (!/\/comic-generator$/.test(path)) return;
     if (window.innerHeight <= window.innerWidth) return;
     var m = path.match(/^\/(zh|ru)\//);
-    location.replace('/' + (m ? '?lang=' + m[1] : '') + '#comic');
+    var lang = m ? '?lang=' + m[1] : '';
+    location.replace('/app' + lang + '#comic');
+  }
+
+  /* 语言切换：镜像里「English」指向 /（原本是英文首页），现在 / 会自动匹配语言，
+     所以这里把 / 显式改写为 /en，并在点击时记住用户选择（cookie）。 */
+  var LANG_LABELS = { 'English': 'en', '简体中文': 'zh', 'Русский': 'ru' };
+  function fixLangLinks(scope) {
+    scope = scope || doc;
+    if (!scope.querySelectorAll) return;
+    var anchors = scope.querySelectorAll('a[href="/"]');
+    for (var i = 0; i < anchors.length; i++) {
+      anchors[i].setAttribute('href', '/en');
+      anchors[i].setAttribute('data-zzz-lang', 'en');
+    }
+    var all = scope.querySelectorAll('a');
+    for (var j = 0; j < all.length; j++) {
+      var label = (all[j].textContent || '').trim();
+      if (LANG_LABELS[label]) all[j].setAttribute('data-zzz-lang', LANG_LABELS[label]);
+    }
+  }
+  function rememberLangOnClick(e) {
+    var el = e.target && e.target.closest ? e.target.closest('a[data-zzz-lang]') : null;
+    if (!el) return;
+    var lang = el.getAttribute('data-zzz-lang');
+    if (!lang) return;
+    try {
+      doc.cookie = 'zzz_lang=' + lang + ';path=/;max-age=31536000;SameSite=Lax';
+    } catch (err) {}
   }
 
   /* ---------- 5. 生命周期 ---------- */
@@ -151,7 +196,10 @@
     hideCommunity(doc);
     hideLeveling(doc);
     revealBrand();
+    fixLangLinks(doc);
+    doc.addEventListener('click', rememberLangOnClick, true);
     window.addEventListener('resize', revealBrand);
+    legacyWorkbenchRedirect();
     comicRedirect();
     if (!window.MutationObserver || !doc.body) return;
     var queue = [];
@@ -169,7 +217,7 @@
         scheduled = false;
         var nodes = queue.splice(0, 40);
         for (var k = 0; k < nodes.length; k++) {
-          try { fixText(nodes[k]); hideCommunity(nodes[k]); hideLeveling(nodes[k]); } catch (e) {}
+          try { fixText(nodes[k]); hideCommunity(nodes[k]); hideLeveling(nodes[k]); fixLangLinks(nodes[k]); } catch (e) {}
         }
       });
     }).observe(doc.body, { childList: true, subtree: true });
