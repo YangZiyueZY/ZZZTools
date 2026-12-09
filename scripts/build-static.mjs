@@ -17,7 +17,8 @@ import { rewriteText, ASSET_CDN } from './rewrite.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SRC = path.join(ROOT, 'site');
-const OUT = path.join(ROOT, 'dist');
+const OUT_ARG = process.argv.indexOf('--out');
+const OUT = OUT_ARG > -1 ? path.resolve(process.argv[OUT_ARG + 1]) : path.join(ROOT, 'dist');
 const RAW_BASE = process.env.BASE_PATH === undefined ? '/ZZZTools' : process.env.BASE_PATH;
 const BASE = RAW_BASE.replace(/\/+$/, ''); // '' = 根路径
 
@@ -99,6 +100,12 @@ async function walk(dir, rel = '') {
     const kind = relPath.startsWith('zzz/') ? 'none' : ext === '.html' ? 'html' : ext === '.css' ? 'css' : 'js';
     let out = transformText(raw, kind);
     if (kind === 'html') out = prefixHtmlOutsideScripts(out);
+    if (kind === 'html') {
+      // GitHub Pages 以目录形式提供页面，URL 一定带尾斜杠；而镜像（Next 的 SSR 输出）是按无尾斜杠生成的，
+      // 带斜杠会让客户端路由判定路由不一致并抛 React #418。这里在任何脚本之前把 pathname 归一化。
+      out = out.replace(/<head>/, '<head><script>' + STRIP_SLASH_JS + '</script>');
+    }
+
     if (ext === '.html' && BASE) {
       // 让运行时脚本知道静态托管的根前缀
       out = out.replace(/<head>/, '<head><script>window.__ZZZ_BASE=' + JSON.stringify(BASE) + ';</script>');
@@ -107,6 +114,14 @@ async function walk(dir, rel = '') {
     stats.files++;
   }
 }
+
+// 去掉尾斜杠（Pages 的目录 URL 一定带 /，而镜像按无斜杠渲染）
+const STRIP_SLASH_JS = [
+  '(function(){try{var p=location.pathname;',
+  'if(p.length>1&&p.slice(-1)==="/"){p=p.replace(/\\/+$/,"");',
+  'if(!p)p="/";',
+  'history.replaceState(null,"",p+location.search+location.hash);}}catch(e){}})();'
+].join('');
 
 const stats = { files: 0 };
 const skipped = { images: 0 };
