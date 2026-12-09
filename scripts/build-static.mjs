@@ -13,7 +13,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rewriteText } from './rewrite.mjs';
+import { rewriteText, ASSET_CDN } from './rewrite.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SRC = path.join(ROOT, 'site');
@@ -78,6 +78,8 @@ async function walk(dir, rel = '') {
     if (e.isDirectory()) {
       // RSC 预取数据依赖 ?query 回放，静态托管无法命中，跳过
       if (e.name === '__q') continue;
+      // 图片走 CDN 时不再打包进产物（CDN 直接从 GitHub 仓库取图）
+      if (e.name === 'images' && ASSET_CDN) { skipped.images++; continue; }
       await walk(abs, relPath);
       continue;
     }
@@ -104,6 +106,7 @@ async function walk(dir, rel = '') {
 }
 
 const stats = { files: 0 };
+const skipped = { images: 0 };
 
 function redirectPage(title) {
   const base = BASE || '';
@@ -111,7 +114,7 @@ function redirectPage(title) {
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>\n' +
     '<meta name="theme-color" content="#080808"/>\n' +
     '<title>' + title + '</title>\n' +
-    '<link rel="icon" href="' + base + '/images/icons/Chat-Icon-Small.webp"/>\n' +
+    '<link rel="icon" href="' + (ASSET_CDN ? ASSET_CDN + '/site/images/icons/Chat-Icon-Small.webp' : base + '/images/icons/Chat-Icon-Small.webp') + '"/>\n' +
     '<script>\n' +
     '(function () {\n' +
     '  var BASE = ' + JSON.stringify(base) + ';\n' +
@@ -148,7 +151,7 @@ async function main() {
   await walk(SRC);
   await writeEntryPages();
   const total = await fs.readdir(OUT, { recursive: true });
-  console.log(JSON.stringify({ out: OUT, basePath: BASE || '/', entries: total.length, transformed: stats.files }));
+  console.log(JSON.stringify({ out: OUT, basePath: BASE || '/', entries: total.length, transformed: stats.files, cdn: ASSET_CDN || 'off', skippedImages: skipped.images }));
 }
 
 main().catch((e) => {
