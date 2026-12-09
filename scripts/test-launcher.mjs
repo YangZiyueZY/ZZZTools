@@ -1,0 +1,20 @@
+
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox','--disable-dev-shm-usage','--disable-gpu'] });
+const ctx = await browser.newContext({ viewport: { width: 1512, height: 900 }, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' });
+const page = await ctx.newPage();
+const errs = [];
+page.on('pageerror', e => errs.push('PAGEERROR ' + String(e).slice(0,160)));
+page.on('console', m => { if (m.type()==='error') errs.push('CONSOLE ' + m.text().slice(0,120)); });
+await page.goto('http://127.0.0.1:8099/', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(4000);
+await page.screenshot({ path: '/home/kingdove/米哈游工具/zzztool/shots/launcher-chat.png' });
+await page.click('button.tab[data-id="comic"]');
+await page.waitForTimeout(4000);
+await page.screenshot({ path: '/home/kingdove/米哈游工具/zzztool/shots/launcher-comic.png' });
+await page.click('button.tab[data-id="leveling"]');
+await page.waitForTimeout(4000);
+await page.screenshot({ path: '/home/kingdove/米哈游工具/zzztool/shots/launcher-leveling.png' });
+console.log('errors:', [...new Set(errs)]);
+console.log('frames:', page.frames().map(f => f.url()));
+await browser.close();
