@@ -20,6 +20,7 @@
   // 静态托管（GitHub Pages 项目站点）会注入 /<repo> 前缀，运行时拼路径要用它
   var BASE = (typeof window !== 'undefined' && window.__ZZZ_BASE) || '';
 
+
   /* ---------- 1. 主题样式 ---------- */
   function ensureTheme() {
     if (doc.querySelector('link[data-zzz-theme]')) return;
@@ -102,6 +103,22 @@
     var anchors = scope.querySelectorAll('a[href*="/feedback"]');
     for (var i = 0; i < anchors.length; i++) {
       if (anchors[i].getAttribute('href') !== mailto) anchors[i].setAttribute('href', mailto);
+    }
+  }
+
+  /* ---------- 2.6 静态托管（BASE 非空）：补全站内链接前缀 + 关闭 Next 客户端路由 ----------
+     GitHub Pages 等纯静态托管没有服务端兜底，而镜像里的导航（语言抽屉、页脚、工具内链接）
+     是运行时拼出来的、不带 /<repo> 前缀；Next 的客户端路由还会把已带前缀的 href 再拼一次 locale，
+     变成 /zh/ZZZTools/xxx 之类的死链。这里统一补前缀，并让点击走整页跳转。 */
+  function fixInternalLinks(scope) {
+    if (!BASE) return;
+    scope = scope || doc;
+    if (!scope.querySelectorAll) return;
+    var anchors = scope.querySelectorAll('a[href^="/"]');
+    for (var i = 0; i < anchors.length; i++) {
+      var h = anchors[i].getAttribute('href');
+      if (!h || h.indexOf(BASE + '/') === 0 || h === BASE) continue;
+      anchors[i].setAttribute('href', BASE + h);
     }
   }
 
@@ -290,11 +307,21 @@
     revealBrand();
     fixLangLinks(doc);
     fixFeedbackLinks(doc);
+    fixInternalLinks(doc);
     // mailto 链接自己交给浏览器处理，别被 Next 的客户端路由接管
     doc.addEventListener('click', function (e) {
       var a = e.target && e.target.closest ? e.target.closest('a[href^="mailto:"]') : null;
       if (a) e.stopPropagation();
     }, true);
+    // 静态托管下：站内链接一律整页跳转（Next 客户端路由会把带前缀的地址再拼一次 locale）
+    if (BASE) {
+      doc.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a) return;
+        var h = a.getAttribute('href') || '';
+        if (h.charAt(0) === '/') e.stopPropagation();
+      }, true);
+    }
     // 「项目来历」区块：等 React 水合完成（主线程空闲）后再插入，避免 hydration mismatch
     var originTries = 0;
     function ensureOrigin() {
@@ -335,7 +362,7 @@
         scheduled = false;
         var nodes = queue.splice(0, 40);
         for (var k = 0; k < nodes.length; k++) {
-          try { fixText(nodes[k]); hideCommunity(nodes[k]); hideLeveling(nodes[k]); fixLangLinks(nodes[k]); fixFeedbackLinks(nodes[k]); } catch (e) {}
+          try { fixText(nodes[k]); hideCommunity(nodes[k]); hideLeveling(nodes[k]); fixLangLinks(nodes[k]); fixFeedbackLinks(nodes[k]); fixInternalLinks(nodes[k]); } catch (e) {}
         }
       });
     }).observe(doc.body, { childList: true, subtree: true });

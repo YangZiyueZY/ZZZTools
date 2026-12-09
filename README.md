@@ -191,3 +191,24 @@ BASE_PATH= node scripts/build-static.mjs   # 部署在根域名（<user>.github.
 - 生成 `/` 的语言自适应跳转页、`404.html` 与 `.nojekyll`。
 
 > 静态托管没有服务端兜底：RSC 预取（`?_rsc=`）与 `/feedback` 重定向不可用，页面间跳转会退化成整页刷新；反馈入口本身已是 mailto 链接。
+
+## 图片资源（CDN 镜像）
+
+站内所有图片（/images/...）在出站改写时统一指向 GitHub 镜像 CDN，仓库里的 site/images/ 仍作为源：
+
+    https://cdn.bili33.top/gh/YangZiyueZY/ZZZTools@main/site/images/<原路径>
+
+规则在 scripts/rewrite.mjs 的 rewriteImages()：本地服务与 build-static 共用同一套改写，HTML、RSC 数据、JS chunk 里的图片地址都会被替换为 CDN 链接。需要离线运行时用环境变量关闭：
+
+    ZZZ_CDN=off npm run serve     # 本地直连 site/images/
+
+> CDN 走 jsDelivr 类镜像，缓存较久：更新仓库里的图片后，新链接可能仍命中旧缓存，可等缓存刷新或给引用加版本后缀。
+
+## GitHub Pages 的已知限制与处理
+
+Pages 是纯静态托管，没有服务端，因此：
+
+- / 用 JS 按浏览器语言跳到 /zh、/ru、/en（本地服务用 Accept-Language 直接返回）；
+- 站点部署在 /ZZZTools/ 子路径下：构建时给 HTML 里的绝对路径加前缀，并在运行时注入 window.__ZZZ_BASE，由 site/zzz/boot.js 给运行时生成的链接（语言抽屉、菜单等）补前缀，并把站内点击改为整页跳转，绕开 Next 客户端路由（它会把前缀和 locale 拼成 /zh/ZZZTools/... 死链）；
+- RSC 预取（?_rsc=）无法命中，控制台会看到少量预取 404，不影响页面访问；
+- /feedback 已改成 mailto，静态站没有该路由。

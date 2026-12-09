@@ -58,6 +58,29 @@ const TEXT_RULES = [
   [/, калькулятор уровней \(повышения\)/g, '']
 ];
 
+
+/* ============================================================
+   图片资源 CDN 镜像
+   所有站内图片改走 cdn.bili33.top 的 GitHub 镜像（/gh/{owner}/{repo}@{branch}/{path}），
+   仓库里仍保留 site/images，CDN 直接从这里取图。
+   需要离线时设置环境变量 ZZZ_CDN=off 关闭。
+   ============================================================ */
+const ASSET_CDN = (() => {
+  const v = process.env.ZZZ_CDN;
+  if (v === 'off' || v === '0' || v === 'false') return '';
+  return (v || 'https://cdn.bili33.top/gh/YangZiyueZY/ZZZTools@main').replace(/\/+$/, '');
+})();
+
+function rewriteImages(s) {
+  if (!ASSET_CDN || s.indexOf('/images/') === -1 && s.indexOf('zenless.tools/images/') === -1) return s;
+  // 原站的绝对图片地址（og:image 等）
+  s = s.replace(/https?:\/\/zenless\.tools\/images\//g, ASSET_CDN + '/site/images/');
+  // 站内 `/images/...`：只匹配 url 起始位置（引号、括号、空格之后）
+  s = s.replace(/(["'`(])\s*\/images\//g, '$1' + ASSET_CDN + '/site/images/');
+  s = s.replace(/url\(\s*\/images\//g, 'url(' + ASSET_CDN + '/site/images/');
+  return s;
+}
+
 function rewriteBrand(s) {
   if (s.indexOf('zenless.tools') === -1) return s;
   return s.replace(/(^|[^/\w])zenless\.tools(?![/\w-])/g, (m, p1) => p1 + '绝区零工具箱');
@@ -68,6 +91,7 @@ function rewriteText(s, isHtml) {
   s = rewriteBrand(s);
   for (const [re, to] of FEEDBACK_RULES) s = s.replace(re, to);
   if (isHtml) for (const [re, to] of FEEDBACK_HREF_RULES) s = s.replace(re, to);
+  s = rewriteImages(s);
   return s;
 }
 
@@ -80,4 +104,4 @@ function maybeRewrite(body, ctype) {
   return out === s ? body : Buffer.from(out, 'utf8');
 }
 
-export { rewriteText, rewriteBrand, TEXT_RULES, FEEDBACK_RULES, FEEDBACK_HREF_RULES };
+export { rewriteText, rewriteBrand, rewriteImages, TEXT_RULES, FEEDBACK_RULES, FEEDBACK_HREF_RULES, ASSET_CDN };

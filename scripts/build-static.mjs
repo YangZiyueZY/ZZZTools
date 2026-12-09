@@ -37,6 +37,33 @@ function prefixPaths(s, kind) {
   return s.replace(reQuoted, (m, q, seg) => q + BASE + '/' + seg);
 }
 
+function prefixNextAssets(s) {
+  if (!BASE) return s;
+  return s.replace(/(["'`])\/_next\//g, '$1' + BASE + '/_next/');
+}
+
+function prefixHtmlOutsideScripts(html) {
+  if (!BASE) return html;
+  let out = '';
+  let i = 0;
+  for (;;) {
+    const open = html.indexOf('<script', i);
+    if (open < 0) { out += prefixPaths(html.slice(i), 'html'); break; }
+    out += prefixPaths(html.slice(i, open), 'html');
+    const tagEnd = html.indexOf('>', open);
+    if (tagEnd < 0) { out += prefixPaths(html.slice(open), 'html'); break; }
+    out += prefixPaths(html.slice(open, tagEnd + 1), 'html');
+    const close = html.indexOf('</script>', tagEnd);
+    if (close < 0) { out += html.slice(tagEnd + 1); break; }
+    // 脚本内容（RSC 数据）：只给 /_next 资源地址加前缀；路由 href 保持原样，
+    // 否则 Next 的客户端路由会把 locale 再拼一次（/zh/ZZZTools/... 死链）。
+    out += prefixNextAssets(html.slice(tagEnd + 1, close));
+    out += '</script>';
+    i = close + '</script>'.length;
+  }
+  return out;
+}
+
 function transformText(s, kind) {
   let out = rewriteText(s, kind === 'html');
   out = prefixPaths(out, kind);
@@ -66,6 +93,7 @@ async function walk(dir, rel = '') {
     // 自己写的运行时脚本自己处理 BASE 前缀，构建时不要再加一次
     const kind = relPath.startsWith('zzz/') ? 'none' : ext === '.html' ? 'html' : ext === '.css' ? 'css' : 'js';
     let out = transformText(raw, kind);
+    if (kind === 'html') out = prefixHtmlOutsideScripts(out);
     if (ext === '.html' && BASE) {
       // 让运行时脚本知道静态托管的根前缀
       out = out.replace(/<head>/, '<head><script>window.__ZZZ_BASE=' + JSON.stringify(BASE) + ';</script>');
