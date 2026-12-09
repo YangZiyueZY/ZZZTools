@@ -3,8 +3,10 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = process.argv[3] || '/home/kingdove/米哈游工具/zzztool/site';
+// 默认站点根 = 仓库里的 site/ 目录，可用第 3 个参数覆盖
+const ROOT = process.argv[3] || fileURLToPath(new URL('../site/', import.meta.url));
 const PORT = Number(process.argv[2] || 8099);
 // 默认监听所有网卡，局域网可直接访问；需要只听本机时设 HOST=127.0.0.1
 const HOST = process.env.HOST || '0.0.0.0';
@@ -44,36 +46,14 @@ function pickHomeLang(req, url) {
    同时作用于 HTML、RSC 数据（text/x-component）与 JS chunk，
    这样服务端渲染与客户端水合拿到的文字始终一致。
    ============================================================ */
-const TEXT_RULES = [
-  [/漫画生成器/g, '漫画阅读器'],
-  [/Генератор комиксов/g, 'Читалка комиксов'],
-  [/генератор комиксов/g, 'читалка комиксов'],
-  [/Comic image generator/g, 'Comic image reader'],
-  [/comic image generator/g, 'comic image reader'],
-  [/Comic generator/g, 'Comic Reader'],
-  [/comic generator/g, 'comic reader'],
-  // 工具列表里去掉调平计算器
-  [/、调平计算器/g, ''],
-  [/, leveling \(enhancement\) calculator/g, ''],
-  [/, калькулятор уровней \(повышения\)/g, '']
-];
-
-function rewriteBrand(s) {
-  if (s.indexOf('zenless.tools') === -1) return s;
-  return s.replace(/(^|[^/\w])zenless\.tools(?![/\w-])/g, (m, p1) => p1 + '绝区零工具箱');
-}
-
-function rewriteText(s) {
-  for (const [re, to] of TEXT_RULES) s = s.replace(re, to);
-  return rewriteBrand(s);
-}
+import { rewriteText } from './rewrite.mjs';
 
 const REWRITABLE = /^(text\/html|text\/x-component|application\/javascript|text\/javascript)/i;
 
 function maybeRewrite(body, ctype) {
   if (!REWRITABLE.test(ctype)) return body;
   const s = body.toString('utf8');
-  const out = rewriteText(s);
+  const out = rewriteText(s, /^text\/html/i.test(ctype));
   return out === s ? body : Buffer.from(out, 'utf8');
 }
 
@@ -95,6 +75,12 @@ const server = http.createServer(async (req, res) => {
       return res.end(body);
     }
     let p = decodeURIComponent(u.pathname);
+    const bare = p.replace(/\/+$/, '');
+    // 已删除的反馈页：跳到首页（反馈改为邮件联系）
+    if (['/feedback', '/zh/feedback', '/ru/feedback'].includes(bare)) {
+      res.writeHead(302, { location: '/', 'cache-control': 'no-store' });
+      return res.end();
+    }
     if (p === '/' || p === '/index.html') {
       const lang = pickHomeLang(req, u);
       return sendFile(res, path.join(ROOT, HOME_FILES[lang]), {

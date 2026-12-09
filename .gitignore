@@ -3,3 +3,4 @@ site/images/
 shots/
 work/
 *.png
+dist/

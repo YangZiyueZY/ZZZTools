@@ -17,12 +17,15 @@
   try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
   if (embedded) html.classList.add('zzz-embedded');
 
+  // 静态托管（GitHub Pages 项目站点）会注入 /<repo> 前缀，运行时拼路径要用它
+  var BASE = (typeof window !== 'undefined' && window.__ZZZ_BASE) || '';
+
   /* ---------- 1. 主题样式 ---------- */
   function ensureTheme() {
     if (doc.querySelector('link[data-zzz-theme]')) return;
     var link = doc.createElement('link');
     link.rel = 'stylesheet';
-    link.href = '/zzz/theme.css';
+    link.href = BASE + '/zzz/theme.css';
     link.setAttribute('data-zzz-theme', '');
     (doc.head || html).appendChild(link);
   }
@@ -65,6 +68,11 @@
 
   function fixText(root) {
     if (!root) return;
+    // 我们自己注入的内容不做品牌替换（例如「基于 zenless.tools 二次修改」要保留原文）
+    if (root.nodeType === 1) {
+      if (root.hasAttribute && root.hasAttribute('data-zzz-origin')) return;
+      if (root.closest && root.closest('[data-zzz-origin]')) return;
+    }
     if (root.nodeType === 3) {
       var v = fixString(root.nodeValue);
       if (v !== root.nodeValue) root.nodeValue = v;
@@ -81,6 +89,19 @@
     while ((n = walker.nextNode())) {
       var v2 = fixString(n.nodeValue);
       if (v2 !== n.nodeValue) n.nodeValue = v2;
+    }
+  }
+
+  /* ---------- 2.5 反馈页已删除：反馈入口统一改为邮件 ---------- */
+  var CONTACT_EMAIL = 'anxueshan2022@outlook.com';
+  // 只改 href（属性变更不会影响水合；文字统一由服务端改写，避免 hydration 报错）
+  function fixFeedbackLinks(scope) {
+    scope = scope || doc;
+    if (!scope.querySelectorAll) return;
+    var mailto = 'mailto:' + CONTACT_EMAIL;
+    var anchors = scope.querySelectorAll('a[href*="/feedback"]');
+    for (var i = 0; i < anchors.length; i++) {
+      if (anchors[i].getAttribute('href') !== mailto) anchors[i].setAttribute('href', mailto);
     }
   }
 
@@ -130,6 +151,77 @@
     }
   }
 
+  /* ---------- 3.6 关于页：注入「项目来历 / 开源信息」 ---------- */
+  var ORIGINAL_URL = 'https://zenless.tools';
+  var REPO_URL = 'https://github.com/YangZiyueZY/ZZZTools';
+  var LICENSE_URL = REPO_URL + '/blob/main/LICENSE';
+  var LINK_CLS = 'text-chartreuse underline decoration-chartreuse-700';
+  function link(url, text) {
+    return '<a class="' + LINK_CLS + '" href="' + url + '" target="_blank" rel="noopener">' + text + '</a>';
+  }
+  var ORIGINAL_NAME = 'zenless' + '.tools'; // 拆开写，避免被品牌替换改掉
+  var ORIGIN_TEXT = {
+    zh: {
+      title: '项目来历与开源信息',
+      lines: [
+        '本工具箱是 ' + link(ORIGINAL_URL, ORIGINAL_NAME) + ' 的二次修改版本（开源改版）：保留了原项目的聊天生成器与漫画阅读器，删除了调平计算器，并重做了品牌与移动端交互（含漫画阅读器的强制横屏）。原项目由一位来自立陶宛的开发者制作，其内容与素材版权归原作者及 HoYoverse 所有。',
+        '原项目：' + link(ORIGINAL_URL, ORIGINAL_NAME) + '　本项目源码：' + link(REPO_URL, 'github.com/YangZiyueZY/ZZZTools'),
+        '本项目以 ' + link(LICENSE_URL, 'AGPL-3.0') + ' 协议开源：你可以自由使用、修改与再分发，但修改后的版本也必须以同样的协议开放源码。',
+        '反馈与联系：' + link('mailto:' + CONTACT_EMAIL, CONTACT_EMAIL)
+      ]
+    },
+    en: {
+      title: 'Origin & open source',
+      lines: [
+        'This toolbox is a modified, open-source version of ' + link(ORIGINAL_URL, ORIGINAL_NAME) + ': it keeps the original chat generator and comic reader, drops the leveling calculator, and reworks the branding and the mobile experience (including forced landscape for the comic reader). The original project was built by a developer from Lithuania; its content and assets remain the property of the original author and HoYoverse.',
+        'Original project: ' + link(ORIGINAL_URL, ORIGINAL_NAME) + ' &nbsp;·&nbsp; Source code: ' + link(REPO_URL, 'github.com/YangZiyueZY/ZZZTools'),
+        'Released under the ' + link(LICENSE_URL, 'AGPL-3.0') + ' license: you may use, modify and redistribute it, but modified versions must also be open source under the same license.',
+        'Feedback & contact: ' + link('mailto:' + CONTACT_EMAIL, CONTACT_EMAIL)
+      ]
+    },
+    ru: {
+      title: 'Происхождение и открытый код',
+      lines: [
+        'Этот набор инструментов — открытая модификация ' + link(ORIGINAL_URL, ORIGINAL_NAME) + ': сохранены генератор переписок и читалка комиксов, удалён калькулятор улучшений, переработаны брендинг и мобильный интерфейс (включая принудительный альбомный режим для читалки комиксов). Оригинальный проект создан разработчиком из Литвы; права на его содержимое и материалы принадлежат автору оригинала и HoYoverse.',
+        'Оригинальный проект: ' + link(ORIGINAL_URL, ORIGINAL_NAME) + ' · Исходный код: ' + link(REPO_URL, 'github.com/YangZiyueZY/ZZZTools'),
+        'Проект распространяется по лицензии ' + link(LICENSE_URL, 'AGPL-3.0') + ': вы можете использовать, изменять и распространять его, но изменённые версии также должны быть открытыми под той же лицензией.',
+        'Обратная связь: ' + link('mailto:' + CONTACT_EMAIL, CONTACT_EMAIL)
+      ]
+    }
+  };
+  function injectOrigin() {
+    var path = location.pathname.replace(/\/+$/, '');
+    if (!/\/what-is-this$/.test(path)) return;
+    if (doc.querySelector('[data-zzz-origin]')) return;
+    var main = doc.querySelector('main');
+    if (!main) return;
+    var host = main.querySelector('div.mx-auto') || main;
+    var lang = (doc.documentElement.lang || 'zh').slice(0, 2).toLowerCase();
+    var t = ORIGIN_TEXT[lang] || ORIGIN_TEXT.zh;
+
+    var sec = doc.createElement('section');
+    sec.className = 'flex flex-col gap-4';
+    sec.setAttribute('data-zzz-origin', '');
+    var h = doc.createElement('h2');
+    h.className = 'text-lg lg:text-xl font-zzz-comic antialiased text-white';
+    h.textContent = t.title;
+    sec.appendChild(h);
+    for (var i = 0; i < t.lines.length; i++) {
+      var d = doc.createElement('div');
+      d.className = 'font-bold text-carbon-200';
+      d.innerHTML = t.lines[i];
+      sec.appendChild(d);
+    }
+    // 放在「反馈」与「返回首页」之前
+    var sections = host.querySelectorAll(':scope > section');
+    var anchor = null;
+    for (var j = 0; j < sections.length; j++) {
+      if (sections[j].querySelector('a[href^="mailto:"]')) { anchor = sections[j]; break; }
+    }
+    if (anchor) host.insertBefore(sec, anchor);
+    else host.appendChild(sec);
+  }
+
   /* ---------- 4. 层级与跳转：旧链接兼容 / 语言链接 / 漫画强制横屏 ---------- */
   function isCoarsePointer() {
     return (window.matchMedia && window.matchMedia('(pointer:coarse)').matches) ||
@@ -148,7 +240,7 @@
     var lang = '';
     var lq = /[?&]lang=(zh|ru|en)\b/.exec(location.search);
     if (lq) lang = '?lang=' + lq[1];
-    location.replace('/app' + lang + '#' + tool);
+    location.replace(BASE + '/app' + lang + '#' + tool);
   }
 
   // 移动端竖屏直接打开漫画阅读器 -> 进工作台，由工作台强制横屏
@@ -160,7 +252,7 @@
     if (window.innerHeight <= window.innerWidth) return;
     var m = path.match(/^\/(zh|ru)\//);
     var lang = m ? '?lang=' + m[1] : '';
-    location.replace('/app' + lang + '#comic');
+    location.replace(BASE + '/app' + lang + '#comic');
   }
 
   /* 语言切换：镜像里「English」指向 /（原本是英文首页），现在 / 会自动匹配语言，
@@ -169,9 +261,9 @@
   function fixLangLinks(scope) {
     scope = scope || doc;
     if (!scope.querySelectorAll) return;
-    var anchors = scope.querySelectorAll('a[href="/"]');
+    var anchors = scope.querySelectorAll('a[href="/"], a[href="' + BASE + '/"]');
     for (var i = 0; i < anchors.length; i++) {
-      anchors[i].setAttribute('href', '/en');
+      anchors[i].setAttribute('href', BASE + '/en');
       anchors[i].setAttribute('data-zzz-lang', 'en');
     }
     var all = scope.querySelectorAll('a');
@@ -197,6 +289,32 @@
     hideLeveling(doc);
     revealBrand();
     fixLangLinks(doc);
+    fixFeedbackLinks(doc);
+    // mailto 链接自己交给浏览器处理，别被 Next 的客户端路由接管
+    doc.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href^="mailto:"]') : null;
+      if (a) e.stopPropagation();
+    }, true);
+    // 「项目来历」区块：等 React 水合完成（主线程空闲）后再插入，避免 hydration mismatch
+    var originTries = 0;
+    function ensureOrigin() {
+      if (doc.querySelector('[data-zzz-origin]')) return;
+      if (originTries > 8) return;
+      originTries++;
+      injectOrigin();
+    }
+    function scheduleOrigin() {
+      if (window.requestIdleCallback) {
+        window.requestIdleCallback(function () {
+          ensureOrigin();
+          setTimeout(ensureOrigin, 600);
+        }, { timeout: 3000 });
+      } else {
+        setTimeout(function () { ensureOrigin(); setTimeout(ensureOrigin, 700); }, 700);
+      }
+    }
+    if (doc.readyState === 'complete') scheduleOrigin();
+    else window.addEventListener('load', scheduleOrigin, { once: true });
     doc.addEventListener('click', rememberLangOnClick, true);
     window.addEventListener('resize', revealBrand);
     legacyWorkbenchRedirect();
@@ -217,7 +335,7 @@
         scheduled = false;
         var nodes = queue.splice(0, 40);
         for (var k = 0; k < nodes.length; k++) {
-          try { fixText(nodes[k]); hideCommunity(nodes[k]); hideLeveling(nodes[k]); fixLangLinks(nodes[k]); } catch (e) {}
+          try { fixText(nodes[k]); hideCommunity(nodes[k]); hideLeveling(nodes[k]); fixLangLinks(nodes[k]); fixFeedbackLinks(nodes[k]); } catch (e) {}
         }
       });
     }).observe(doc.body, { childList: true, subtree: true });

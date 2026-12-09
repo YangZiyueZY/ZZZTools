@@ -205,7 +205,7 @@
     <a href="/zh/comic-generator/combiner" data-prefix>图片合并器<span class="k">combiner</span></a>
     <a href="/zh/whats-new" data-prefix>变更日志<span class="k">changelog</span></a>
     <a href="/zh/what-is-this" data-prefix>关于项目<span class="k">about</span></a>
-    <a href="/zh/feedback" data-prefix>反馈<span class="k">feedback</span></a>
+    <a href="mailto:anxueshan2022@outlook.com" data-mail>邮箱<span class="k">email</span></a>
   </div>
 </header>
 
@@ -225,10 +225,13 @@
   }
   var PREFIX = LANG === 'en' ? '' : '/' + LANG;
 
+  // 静态托管时的根前缀（GitHub Pages 项目站点为 /<repo>）
+  var BASE = window.__ZZZ_BASE || '';
+  function toolUrl(p) { return BASE + PREFIX + '/' + p; }
   var PAGES = [
-    { id: 'chat',  label: '聊天生成器', en: 'chat generator',  url: PREFIX + '/chat-generator' },
-    { id: 'comic', label: '漫画阅读器', en: 'comic reader',    url: PREFIX + '/comic-generator' }
-  ];
+    { id: 'chat',  label: '聊天生成器', en: 'chat generator',  path: 'chat-generator' },
+    { id: 'comic', label: '漫画阅读器', en: 'comic reader',    path: 'comic-generator' }
+  ].map(function (pg) { pg.url = toolUrl(pg.path); return pg; });
   var stage = document.getElementById('stage');
   var tabs = document.getElementById('tabs');
   var loader = document.getElementById('loader');
@@ -240,12 +243,13 @@
   var rotationUnlocked = false;
 
   /* 语言前缀应用到菜单链接；英文没有语言前缀，首页用 /en */
-  var HOME_URL = LANG === 'en' ? '/en' : '/' + LANG;
+  var HOME_URL = (LANG === 'en' ? '/en' : '/' + LANG);
   Array.prototype.forEach.call(menu.querySelectorAll('a[data-prefix]'), function (a) {
-    if (a.hasAttribute('data-home')) { a.setAttribute('href', HOME_URL); return; }
-    a.setAttribute('href', PREFIX + a.getAttribute('href').replace(/^\/(zh|ru)/, ''));
+    if (a.hasAttribute('data-home')) { a.setAttribute('href', BASE + HOME_URL); return; }
+    var href = a.getAttribute('href').split(BASE).join('');
+    a.setAttribute('href', BASE + PREFIX + href.replace(/^\/(zh|ru)/, ''));
   });
-  document.getElementById('brandLink').setAttribute('href', HOME_URL);
+  document.getElementById('brandLink').setAttribute('href', BASE + HOME_URL);
 
   function isCoarse() {
     return (window.matchMedia && window.matchMedia('(pointer:coarse)').matches) ||

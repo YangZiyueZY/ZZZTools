@@ -1,7 +1,14 @@
 # 绝区零工具箱（ZZZ Toolbox）
 
+> 本项目是 [zenless.tools](https://zenless.tools) 的**二次修改版 / 开源改版**：保留原项目的聊天生成器与漫画阅读器，删除调平计算器，重做品牌与移动端交互。
+> 源码仓库：<https://github.com/YangZiyueZY/ZZZTools> ，以 **AGPL-3.0** 协议开源（见 [LICENSE](LICENSE)）。
+> 反馈与联系：<anxueshan2022@outlook.com>
+
 把 [zenless.tools](https://zenless.tools) 的工具页抓成本地静态镜像，再在上面做的一层**品牌化 + 移动端优化**的外壳。
 项目根目录跑一个零依赖 Node 静态服务器，局域网内手机 / 平板 / 电脑都能直接打开。
+
+> 注：`site/images/`（约 281 MB 的立绘 / 漫画图等素材）与截图**不入库**（版权与体积原因）。
+> 克隆后需要跑一次 `npm run mirror` 抓取，或从已有镜像的机器上把 `site/images/` 拷贝进来。
 
 ## 站点结构（层级）
 
@@ -143,3 +150,17 @@ shots/                     # 线上 / 本地 / 差分截图
 4. 源站自身的 bug（漫画 S1 重复、章节名错位等）原样保留。
 5. 强制横屏在 iOS Safari 上只能靠 CSS 旋转（系统不允许网页锁定屏幕方向）；「退出横屏」后仍会看到镜像自带的「请旋转设备」提示，这是预期行为。
 6. 图片合并器（\`/comic-generator/combiner\`）未做横屏处理，移动端竖屏仍会提示旋转。
+
+## 项目来历
+
+- **原项目**：<https://zenless.tools> —— 由一位来自立陶宛的开发者制作的绝区零工具集（聊天生成器、漫画阅读器、调平计算器等）。
+- **本改版**：在其静态镜像之上二次修改：删除调平计算器、品牌改为「绝区零工具箱」、漫画生成器更名为漫画阅读器、新增语言自适应首页与工作台（`/app`）、重做移动端（含漫画阅读器强制横屏）、反馈页替换为邮箱。
+- 「关于项目」页（`/zh/what-is-this`、`/what-is-this`、`/ru/what-is-this`）也会显示这段来历与开源信息。
+
+## 开源与许可
+
+- 仓库：<https://github.com/YangZiyueZY/ZZZTools>
+- 许可证：**GNU Affero General Public License v3.0**（全文见 [LICENSE](LICENSE)）。你可以自由使用、修改、再分发；修改后的版本也必须以同样协议开放源码。
+- 依据 AGPL-3.0 §13，通过网络提供本程序（例如在局域网里跑这个服务）时，也应向使用者提供对应源码。
+- **素材归属**：`site/` 下镜像自 zenless.tools 的页面内容、游戏立绘、漫画图、字体等素材，版权归原作者与 HoYoverse 所有，**不在本项目的 AGPL 授权范围内**；本项目只对自己写的代码（`scripts/`、`site/zzz/`、`site/app/`、`site/en/`、README 等）声明许可。
+- 反馈与联系：<anxueshan2022@outlook.com>
