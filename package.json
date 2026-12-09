@@ -1,10 +1,11 @@
 {
-  "name": "zzz-mirror",
-  "version": "1.0.0",
+  "name": "zzz-toolbox",
+  "version": "2.0.0",
   "private": true,
-  "description": "zenless.tools 三个工具页（聊天生成器 / 漫画生成器 / 调平计算器）的离线 1:1 复刻，单页整合",
+  "description": "绝区零工具箱 —— zenless.tools 工具页的离线整合工作台（聊天生成器 / 漫画阅读器），含品牌化与移动端横屏适配",
   "scripts": {
     "serve": "node scripts/serve.mjs 8099",
+    "customize": "node scripts/apply-shell.mjs",
     "mirror": "node scripts/mirror.mjs",
     "shot": "node scripts/shot.mjs",
     "verify": "node scripts/verify.mjs"

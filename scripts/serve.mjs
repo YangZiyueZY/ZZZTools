@@ -13,6 +13,45 @@ const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
 let manifest = {};
 try { manifest = JSON.parse(await fs.readFile(path.join(ROOT, '__mirror_manifest.json'), 'utf8')); } catch {}
 
+/* ============================================================
+   绝区零工具箱 · 文案改写层
+   镜像内容保持原样，出站时统一改写品牌与工具名称、并隐藏调平计算器。
+   同时作用于 HTML、RSC 数据（text/x-component）与 JS chunk，
+   这样服务端渲染与客户端水合拿到的文字始终一致。
+   ============================================================ */
+const TEXT_RULES = [
+  [/漫画生成器/g, '漫画阅读器'],
+  [/Генератор комиксов/g, 'Читалка комиксов'],
+  [/генератор комиксов/g, 'читалка комиксов'],
+  [/Comic image generator/g, 'Comic image reader'],
+  [/comic image generator/g, 'comic image reader'],
+  [/Comic generator/g, 'Comic Reader'],
+  [/comic generator/g, 'comic reader'],
+  // 工具列表里去掉调平计算器
+  [/、调平计算器/g, ''],
+  [/, leveling \(enhancement\) calculator/g, ''],
+  [/, калькулятор уровней \(повышения\)/g, '']
+];
+
+function rewriteBrand(s) {
+  if (s.indexOf('zenless.tools') === -1) return s;
+  return s.replace(/(^|[^/\w])zenless\.tools(?![/\w-])/g, (m, p1) => p1 + '绝区零工具箱');
+}
+
+function rewriteText(s) {
+  for (const [re, to] of TEXT_RULES) s = s.replace(re, to);
+  return rewriteBrand(s);
+}
+
+const REWRITABLE = /^(text\/html|text\/x-component|application\/javascript|text\/javascript)/i;
+
+function maybeRewrite(body, ctype) {
+  if (!REWRITABLE.test(ctype)) return body;
+  const s = body.toString('utf8');
+  const out = rewriteText(s);
+  return out === s ? body : Buffer.from(out, 'utf8');
+}
+
 async function tryFile(p) { try { const st = await fs.stat(p); return st.isFile() ? p : null; } catch { return null; } }
 
 const server = http.createServer(async (req, res) => {
@@ -23,8 +62,11 @@ const server = http.createServer(async (req, res) => {
     if (req.url.startsWith('/__mirror/')) { return sendFile(res, path.join(ROOT, req.url.replace('/__mirror/', ''))); }
     if (u.search && manifest[full]) {
       const rec = manifest[full];
-      const body = await fs.readFile(path.join(ROOT, rec.file));
-      res.writeHead(rec.status || 200, { 'content-type': rec.ctype || 'application/octet-stream', 'cache-control': 'no-store' });
+      const file = path.join(ROOT, rec.file);
+      const raw = await fs.readFile(file);
+      const ctype = rec.ctype || 'application/octet-stream';
+      const body = maybeRewrite(raw, ctype);
+      res.writeHead(rec.status || 200, { 'content-type': ctype, 'cache-control': 'no-store' });
       return res.end(body);
     }
     let p = decodeURIComponent(u.pathname);
@@ -32,17 +74,19 @@ const server = http.createServer(async (req, res) => {
     if (p.endsWith('/')) cands.push(path.join(ROOT, p, 'index.html'), path.join(ROOT, p));
     else cands.push(path.join(ROOT, p), path.join(ROOT, p, 'index.html'));
     for (const c of cands) { const f = await tryFile(c); if (f) return sendFile(res, f); }
-    res.writeHead(404, { 'content-type': 'text/plain' }); res.end('404 ' + p);
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('404 ' + p);
   } catch (e) { res.writeHead(500); res.end('500 ' + e.message); }
 });
 
 async function sendFile(res, file) {
   const f = await tryFile(file);
   if (!f) { res.writeHead(404); return res.end('404'); }
-  const data = await fs.readFile(f);
+  const raw = await fs.readFile(f);
   const ext = path.extname(f).toLowerCase();
-  res.writeHead(200, { 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': 'no-store' });
-  res.end(data);
+  const ctype = MIME[ext] || 'application/octet-stream';
+  const body = maybeRewrite(raw, ctype);
+  res.writeHead(200, { 'content-type': ctype, 'cache-control': 'no-store' });
+  res.end(body);
 }
 
 function listen() {
@@ -58,11 +102,4 @@ function listen() {
   });
 }
 server.on('error', (e) => { if (e.code === 'EADDRINUSE') { setTimeout(listen, 1200); } else { throw e; } });
-server.on('clientError', (err, socket) => {
-  // 浏览器预取大量图片时会主动断连（ECONNRESET/EPIPE），不应让服务端记录堆栈
-  if (socket.writable && !socket.destroyed) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
-  else socket.destroy();
-});
-server.keepAliveTimeout = 3000;
-server.headersTimeout = 12000;
 listen();

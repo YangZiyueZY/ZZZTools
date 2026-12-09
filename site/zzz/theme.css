@@ -1,0 +1,76 @@
+/* ============================================================
+   绝区零工具箱 · 自定义主题层 (zzz-toolbox custom layer)
+   由 /zzz/boot.js 在每个页面注入，用于：品牌替换后的视觉微调、
+   移除调平计算器入口、嵌入式（工具箱外壳）模式、移动端适配。
+   ============================================================ */
+
+:root{
+  --zzz-lime:#d9fa00;
+  --zzz-ink:#080808;
+  --zzz-safe-top:env(safe-area-inset-top,0px);
+  --zzz-safe-bottom:env(safe-area-inset-bottom,0px);
+  --zzz-safe-left:env(safe-area-inset-left,0px);
+  --zzz-safe-right:env(safe-area-inset-right,0px);
+}
+
+/* ---------- 1. 移除「调平计算器」所有入口 ---------- */
+a[href$="/leveling-calculator"],
+a[href^="/leveling-calculator"],
+a[href$="/leveling-calculator/"]{display:none!important}
+
+/* ---------- 2. 移除首页「很棒的社区项目 / 绝区零音应用」区块 ---------- */
+section:has(> div a[href*="zenless-zone-zero-music"]),
+section:has(> a[href*="zenless-zone-zero-music"]),
+section.zzz-section-removed{display:none!important}
+body > div > section:has(a[href*="zenless-zone-zero-music"]){display:none!important}
+
+/* ---------- 3. 嵌入式模式：由工具箱外壳（iframe）提供导航 ---------- */
+html.zzz-embedded body > header,
+html.zzz-embedded body > footer,
+html.zzz-embedded body > nav{display:none!important}
+html.zzz-embedded body{background:#0a0a0a}
+html.zzz-embedded main{flex:1 1 auto;min-height:0}
+
+/* ---------- 4. 移动端适配 ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-overflow-scrolling:touch}
+
+@media (max-width:820px){
+  /* 卡片图片按容器自适应，避免窄屏横向溢出 */
+  section img[width="335"]{width:100%!important;max-width:335px;height:auto!important}
+  a[target="_self"]{max-width:calc(100vw - 32px)}
+  /* 页面左右留出安全区（刘海屏横屏时） */
+  body{padding-left:var(--zzz-safe-left);padding-right:var(--zzz-safe-right)}
+  /* 触屏下取消 hover 位移带来的抖动 */
+  .expanding-box-shadow-material:hover{transform:none!important}
+}
+
+@media (pointer:coarse){
+  a,button{-webkit-tap-highlight-color:transparent}
+  /* 触摸设备上消除横向滚动的橡皮筋 */
+  html,body{overscroll-behavior-y:contain}
+}
+
+@media (max-width:480px){
+  /* 移动端字号与行距微调，提升可读性 */
+  .font-bold.text-carbon-200{font-size:15px;line-height:1.75}
+  h1,h2{letter-spacing:.01em}
+}
+
+/* 移动端顶栏内边距（品牌名显隐由 boot.js 处理，因为镜像里的
+   hidden! 是 Tailwind @layer 内的 !important，层内优先级高于普通样式） */
+@media (max-width:1023px){
+  body header{padding-left:max(12px,var(--zzz-safe-left));padding-right:max(12px,var(--zzz-safe-right))}
+  body header a[href] h2[data-zzz-brand]{font-size:15px!important;letter-spacing:.05em}
+}
+
+/* ---------- 5. 滚动条（桌面） ---------- */
+@media (hover:hover) and (pointer:fine){
+  *{scrollbar-width:thin;scrollbar-color:#3a3a3a transparent}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:8px}
+  ::-webkit-scrollbar-thumb:hover{background:#3d3d3d}
+}
+
+/* ---------- 6. 强制横屏（漫画阅读器，移动端竖屏时由外壳旋转） ---------- */
+html.zzz-landscape-locked body{overflow:hidden}

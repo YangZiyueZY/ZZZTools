@@ -1,127 +1,123 @@
-# zenless.tools 三页离线 1:1 复刻（单页整合）
+# 绝区零工具箱（ZZZ Toolbox）
 
-把 [zenless.tools](https://zenless.tools) 的三个工具页完整抓取成本地静态镜像，并在**一个页面**里用标签切换（Alt+1/2/3）：
+把 [zenless.tools](https://zenless.tools) 的工具页抓成本地静态镜像，再在上面做的一层**品牌化 + 移动端优化**的外壳。
+项目根目录跑一个零依赖 Node 静态服务器，局域网内手机 / 平板 / 电脑都能直接打开。
 
-| 标签 | 线上地址 | 本地路由 |
+| 工具 | 本地路由 | 说明 |
 | --- | --- | --- |
-| 聊天生成器 | https://zenless.tools/zh/chat-generator | /zh/chat-generator |
-| 漫画生成器 | https://zenless.tools/zh/comic-generator | /zh/comic-generator |
-| 调平计算器 | https://zenless.tools/zh/leveling-calculator | /zh/leveling-calculator |
+| 聊天生成器 | \`/zh/chat-generator\` | 1:1 镜像，支持 7 类聊天块、头像、canvas 导出 |
+| 漫画阅读器 | \`/zh/comic-generator\` | 1:1 镜像；移动端竖屏打开会**自动横屏** |
+| 图片合并器 | \`/zh/comic-generator/combiner\` | 漫画阅读器的子页面 |
 
-站内可点击跳转的页面也一并镜像了（24 个 HTML 路由）：/zh、/zh/what-is-this、/zh/whats-new、/zh/feedback、/zh/comic-generator/combiner，以及无语言前缀路由（/chat-generator …）与整套 /ru/*，因此页内「菜单 / 所有工具 / 关于项目 / 反馈 / 变更日志 / 图片合并器」都不会 404。
+> 调平计算器（\`/leveling-calculator\`）已按需求**整体删除**：路由文件、清单（manifest）、sitemap、所有入口链接和文案引用都已清理。
 
 ## 运行
 
-```bash
+\`\`\`bash
 cd /home/kingdove/米哈游工具/zzztool
 npm run serve            # = node scripts/serve.mjs 8099
 # 浏览器打开 http://127.0.0.1:8099/
-```
+\`\`\`
 
-服务默认监听 `0.0.0.0`（所有网卡），局域网里的手机/平板/其它电脑可直接访问：
+服务默认监听 \`0.0.0.0\`，局域网手机/平板可直接访问：
 
 | 用途 | 链接 |
 | --- | --- |
-| 单页入口（推荐） | http://192.168.0.24:8099/ |
+| 工具箱首页（推荐） | http://192.168.0.24:8099/ |
 | 聊天生成器 | http://192.168.0.24:8099/zh/chat-generator |
-| 漫画生成器 | http://192.168.0.24:8099/zh/comic-generator |
-| 调平计算器 | http://192.168.0.24:8099/zh/leveling-calculator |
+| 漫画阅读器 | http://192.168.0.24:8099/zh/comic-generator |
 | 本机 | http://127.0.0.1:8099/ |
 
-常驻方式：已注册为 systemd 用户服务 `zzz-mirror.service`（`Linger=yes`，开机/登录后自动起，崩溃自动重启）：
+常驻方式：systemd 用户服务 \`zzz-mirror.service\`（\`Linger=yes\`，开机/登录后自动起，崩溃自动重启）：
 
-```bash
+\`\`\`bash
 systemctl --user status zzz-mirror      # 看状态
-systemctl --user restart zzz-mirror     # 改了镜像内容/manifest 后重启以重新加载 manifest
-systemctl --user stop zzz-mirror        # 停止
-systemctl --user disable --now zzz-mirror  # 取消常驻
+systemctl --user restart zzz-mirror     # 改了 serve.mjs / manifest 后重启
 journalctl --user -u zzz-mirror -f      # 看日志
-```
+\`\`\`
 
-只想临时跑一次、且只允许本机访问：`HOST=127.0.0.1 node scripts/serve.mjs 8099`。
+必须走这个 Node 服务，不要双击 HTML、也不要用 python -m http.server：无扩展名路由解析、带 query 的 RSC 回放、出站文案改写都在服务端完成。
 
-必须用这个 Node 服务，不要直接双击 HTML、也不要用 python -m http.server。原因：
+## 定制层（相对原始镜像改了什么）
 
-1. 无扩展名路由（/zh/chat-generator）要解析到 site/zh/chat-generator/index.html；
-2. 带 query 的请求（Next.js 的 ?_rsc= 客户端路由数据、?v=2/3 资源变体）要按 site/__mirror_manifest.json **精确回放**，否则站内跳转会失败；
-3. 静默 Cloudflare 的 /cdn-cgi/rum 信标。
+镜像内容本身保持抓取时的原样，定制分 5 个部分，彼此独立、可单独回退：
 
-## 复刻规模
+| 层 | 文件 | 作用 |
+| --- | --- | --- |
+| 外壳 / 首页 | \`site/index.html\` | 「绝区零工具箱」工作台：两个工具标签、刷新 / 单独打开 / 全屏 / 更多菜单、移动端自适应、强制横屏 |
+| 运行时引导 | \`site/zzz/boot.js\` | 由 \`scripts/apply-shell.mjs\` 注入每个页面 \`<head>\` 第一行：嵌入式模式、移除社区区块与调平入口、文案兜底、移动端品牌名、漫画页强制横屏跳转 |
+| 主题样式 | \`site/zzz/theme.css\` | 隐藏调平计算器入口与「很棒的社区项目」区块、嵌入式模式隐藏页面自带顶栏/页脚、移动端自适应与安全区 |
+| 出站改写 | \`scripts/serve.mjs\` 的 \`rewriteText\` | 服务端统一改写 HTML / RSC / JS chunk 文案，保证 SSR 与客户端水合文字一致（无闪烁、无 hydration 报错） |
+| 注入脚本 | \`scripts/apply-shell.mjs\` | 幂等：给 24 个镜像 HTML 页面注入 boot.js（重复执行安全） |
 
-| 指标 | 数值 |
-| --- | --- |
-| 镜像总文件 | **3713** |
-| 镜像总体积 | **290 MB** |
-| 图片 | **3546 个 / 281 MB**（其中漫画章节底图 comic_images_new 2738 个 / 270 MB） |
-| _next 静态产物 | 58 个 / 5.1 MB（47 个 JS chunk + 11 个 woff2 字体） |
-| 镜像 HTML 路由 | 24 个（zh / ru / 无前缀） |
-| query URL 回放表 | 250 条（RSC prefetch + ?v= 资源变体） |
-| 截图证据 | 590 张（线上 / 本地 / 像素差分） |
+### 文案替换表
+
+| 原文 | 现文 | 范围 |
+| --- | --- | --- |
+| zenless.tools | 绝区零工具箱 | 标题、<title>、meta、页头、图片水印（**不改 URL**，\`https://zenless.tools/images/...\` 保持原样） |
+| 漫画生成器 / Comic generator / Генератор комиксов | 漫画阅读器 / Comic Reader / Читалка комиксов | 全站文案、导航抽屉、页面标题 |
+| 「包括漫画生成器、聊天生成器、调平计算器」等工具列表 | 去掉调平计算器 | 首页/关于页 meta 描述 |
+| 很棒的社区项目 + 绝区零音应用 | 整块删除 | 首页 |
+
+### 移动端适配要点
+
+- **布局**：\`≤820px\` 顶栏改为两行（品牌 + 动作按钮 / 等宽标签），按钮 ≥42px 触控区，\`viewport-fit=cover\` + 安全区变量；横屏手机自动收窄顶栏。
+- **溢出**：镜像首页的卡片图固定 \`335px\` 宽，窄屏会溢出 → 改成 \`width:100%\`（\`max-width:335px\`）。所有页面 320/360/375/390/820/844 宽度实测无横向滚动。
+- **单层导航**：嵌入外壳时隐藏镜像页面自带的顶栏和页脚，避免「双层导航」挤占屏幕。
+- **品牌可见**：镜像页在 <1024px 会隐藏品牌名，这里用 JS 强制显示（Tailwind 的 \`hidden!\` 在 @layer 内，普通 !important 压不住，所以走行内样式）。
+- **漫画阅读器强制横屏**：
+  1. 点开漫画标签时先尝试 \`requestFullscreen()\` + \`screen.orientation.lock('landscape')\`（Android Chrome 可真正转屏，并隐藏浏览器 UI）；
+  2. 系统不支持（如 iOS）则退化为「CSS 旋转」：把内容区旋转 90° 并换成横屏视口尺寸（例如 803×390），页面内的媒体查询随之按横屏渲染，镜像自带的「请旋转设备」遮罩自动消失；
+  3. 顶栏保持正向并收窄，右侧出现「退出横屏」按钮；设备手动转成横屏后旋转会自动解除；
+  4. 手机竖屏直接访问 \`/zh/comic-generator\` 会被引导到 \`/?lang=zh#comic\`，走同样的横屏流程。
+
+### 改了定制层之后
+
+\`\`\`bash
+node scripts/apply-shell.mjs      # 重新注入 boot.js（幂等）
+systemctl --user restart zzz-mirror
+\`\`\`
+
+如果重新抓取镜像（\`npm run mirror\`），记得再跑一次 \`apply-shell.mjs\`，并确认 \`serve.mjs\` 的改写表仍然适用。
 
 ## 目录
 
-```
-site/                      # 站点镜像根 —— 下载下来的全部静态资源都在这里
-├── index.html             # ← 单页外壳：三个工具的标签页切换器
+\`\`\`
+site/                      # 站点镜像根
+├── index.html             # ← 绝区零工具箱外壳（重写过）
+├── zzz/boot.js            # ← 定制：运行时引导（注入到每个页面）
+├── zzz/theme.css          # ← 定制：主题 / 隐藏 / 移动端样式
 ├── zh/chat-generator/index.html
 ├── zh/comic-generator/index.html
-├── zh/leveling-calculator/index.html
-├── zh/... ru/...          # 站点其它路由
+├── zh/... ru/...          # 站点其它路由（24 个 HTML 路由）
 ├── _next/static/          # JS chunks / CSS / 字体
-├── images/                # 立绘、漫画章节图、贴纸、表情、材料图标…
-└── __mirror_manifest.json # query URL → 本地文件 的回放表
+├── images/                # 立绘、漫画章节图、贴纸、表情…
+└── __mirror_manifest.json # query URL → 本地文件 的回放表（已剔除 leveling 条目）
 scripts/
-├── mirror.mjs             # Playwright 走代理镜像任意路由（含 query 抓取）
-├── serve.mjs              # 静态服务器（路由解析 + manifest 回放 + 信标静默）
+├── serve.mjs              # 静态服务器 + 出站文案改写
+├── apply-shell.mjs        # 注入 boot.js 到全部镜像页面
+├── mirror.mjs             # Playwright 抓取任意路由（含 query）
 ├── start-server.sh        # 幂等启动
 ├── harvest-*.mjs          # 静态资源清点 / 探测 / 下载
-├── shot.mjs               # 批量截图
-├── imgdiff.mjs            # 像素级差分（pixelmatch）
-├── verify.mjs             # 三页终检：404 / 控制台错误 / 交互 / 与线上像素差
-└── qa-*.mjs               # 单页外壳与站内跳转 QA
-work/                      # 子智能体的探索脚本、截图、REPORT.md
+├── shot.mjs / imgdiff.mjs / verify.mjs   # 截图、像素差分、历史终检脚本
+work/                      # 探索脚本、截图、验证输出
 shots/                     # 线上 / 本地 / 差分截图
-```
+\`\`\`
 
-## 单页整合方式
+## 镜像规模
 
-site/index.html 是零依赖的深色外壳：顶部三个标签（Alt+1/2/3 切换，记住上次选择）、刷新、单独打开、全屏；下面是占满视口的 iframe 舞台。
-
-每个工具的**原页面原封不动**跑在自己的 iframe 里（同源），所以样式、交互、canvas 导出、键盘快捷键都是 1:1；切换标签不会丢状态，站内链接也照常在 iframe 内跳转。
-
-## 抓取方式
-
-- **动态抓取**：Playwright（Chromium）+ page.route 拦截，所有同源请求的响应体原样落盘，URL 路径即本地路径；带 query 的响应另存 __q/<sha1>_<name> 并登记 manifest。
-- **静态资源穷举**：从全部 JS chunk / HTML / RSC 里抽文件名与目录字面量，做「目录 × 文件名」组合探测（3978 条），命中即下载；字体从 CSS 的 url(../media/*.woff2) 补齐。
-- 全程走本机代理 http://127.0.0.1:7897；第三方（Cloudflare Insights / Sentry / 访问统计）不抓取、不落盘。
-
-## 终检结果（本地 vs 线上）
-
-| 页面 | 像素差 | 本地 404 | 本地控制台错误 | 交互 |
-| --- | --- | --- | --- | --- |
-| 聊天生成器 | **0 像素** | 0 | 0 | 7 类聊天块 / 头像选择器 / 设置 / canvas 导出全通过 |
-| 漫画生成器 | **0 像素** | 0 | 0 | 角色条 67 头像 + xN 徽标 / 章节跳转 / 翻页 / 键盘 |
-| 调平计算器 | **0 像素** | 0 | 0 | 67 个代理人 × 满级，670 条材料数值 0 不一致 |
-
-子智能体更细的验证：聊天生成器 48 步 × 线上/本地 96 张截图逐对比（46 步 ≤0.14%）、canvas 导出 JPEG 与线上**字节完全相同**；漫画生成器 36 个场景 36/36 一致；调平计算器 114 张截图 102 张逐像素全同、109 张 <0.05%。
-
-## 已知限制 / 与线上的差异
-
-1. **尾斜杠**：本地必须用无尾斜杠 URL（/zh/chat-generator）。带尾斜杠时 Next.js 路由与 SSR 文本不一致会触发 React #418 警告（页面仍可用）。
-2. 第三方统计 / 错误上报脚本不落地，页面不会发出任何外网请求。
-3. 源站自身就 404 的资源（如 JS 里引用但服务器没有的 /images/unknown_material_v2.webp）保持 404，不伪造，以维持 1:1。
-4. 站点自身的 bug 一并保留（漫画 S1「独家视界」重复 3 次、S1 代理人秘闻章节名错位一格等）——原样复刻，不做修复。
-5. 菜单抽屉的链接在 Playwright 里点击会被覆盖层拦截（线上同样如此），属源站自身交互瑕疵，非镜像问题。
-
-## 子智能体分工
-
-| 成员 | 产出 |
+| 指标 | 数值 |
 | --- | --- |
-| harvester | 3978 条探针 → 3584 个资源落盘；work/harvest/REPORT.md |
-| chat-page | 48 步 × 2 状态遍历；work/chat/REPORT.md |
-| comic-page | 36 场景 + 2601 张漫画图逐条校验；work/comic/REPORT.md |
-| leveling-page | 67 代理人 × 670 条数值断言；work/leveling/REPORT.md |
+| 图片 | 3546 个 / 281 MB |
+| _next 静态产物 | 58 个 / 5.1 MB |
+| 镜像 HTML 路由 | 21 个（原 24 个，减去三个调平计算器路由） |
+| query URL 回放表 | 237 条（原 250 条） |
 
-## 截图
+## 已知限制
 
-shots/final-*.png 单页外壳成品；shots/verify-local_*.png / verify-live_*.png / verify-diff-*.png 为终检三件套。
+1. 本地必须用无尾斜杠 URL（\`/zh/chat-generator\`），带尾斜杠会触发 React #418 警告（页面仍可用）。
+2. 第三方统计 / 错误上报脚本不落地，页面不会发出外网请求。
+3. 源站自身就 404 的资源保持 404，不伪造。
+4. 源站自身的 bug（漫画 S1 重复、章节名错位等）原样保留。
+5. 强制横屏在 iOS Safari 上只能靠 CSS 旋转（系统不允许网页锁定屏幕方向）；「退出横屏」后仍会看到镜像自带的「请旋转设备」提示，这是预期行为。
+6. 图片合并器（\`/comic-generator/combiner\`）未做横屏处理，移动端竖屏仍会提示旋转。

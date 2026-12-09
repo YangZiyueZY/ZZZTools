@@ -704,11 +704,6 @@
   "status": 200,
   "ctype": "text/x-component"
  },
- "https://zenless.tools/zh/leveling-calculator": {
-  "file": "zh/leveling-calculator/index.html",
-  "status": 200,
-  "ctype": "text/html; charset=utf-8"
- },
  "https://zenless.tools/images/characters/kafka.webp": {
   "file": "images/characters/kafka.webp",
   "status": 200,
@@ -844,11 +839,6 @@
   "status": 200,
   "ctype": "text/x-component"
  },
- "https://zenless.tools/zh/leveling-calculator?_rsc=HtYtgJkUlQ6kgLOG": {
-  "file": "zh/leveling-calculator/__q/ddcecf44c5734c06_index.html",
-  "status": 200,
-  "ctype": "text/x-component"
- },
  "https://zenless.tools/zh/comic-generator?_rsc=HtYtgJkUlQ6kgLOG": {
   "file": "zh/comic-generator/__q/3207893a09b78cd7_index.html",
   "status": 200,
@@ -861,11 +851,6 @@
  },
  "https://zenless.tools/zh/whats-new?_rsc=HtYtgJkUlQ6kgLOG": {
   "file": "zh/whats-new/__q/879ca087ed4f03e3_index.html",
-  "status": 200,
-  "ctype": "text/x-component"
- },
- "https://zenless.tools/zh/leveling-calculator?_rsc=OmJ6jXJmjPHCY7As": {
-  "file": "zh/leveling-calculator/__q/401bdc2c0ee2c812_index.html",
   "status": 200,
   "ctype": "text/x-component"
  },
@@ -934,11 +919,6 @@
   "status": 200,
   "ctype": "text/x-component"
  },
- "https://zenless.tools/zh/leveling-calculator?_rsc=m0KjzX4W1S-G5G2X": {
-  "file": "zh/leveling-calculator/__q/ff6700a74295cd6f_index.html",
-  "status": 200,
-  "ctype": "text/x-component"
- },
  "https://zenless.tools/zh/chat-generator?_rsc=m0KjzX4W1S-G5G2X": {
   "file": "zh/chat-generator/__q/69bfee68ae6668b3_index.html",
   "status": 200,
@@ -951,11 +931,6 @@
  },
  "https://zenless.tools/zh/whats-new?_rsc=m0KjzX4W1S-G5G2X": {
   "file": "zh/whats-new/__q/d304d97e87e61482_index.html",
-  "status": 200,
-  "ctype": "text/x-component"
- },
- "https://zenless.tools/zh/leveling-calculator?_rsc=PpIGP3xjQXMwk4fN": {
-  "file": "zh/leveling-calculator/__q/7f94b7c0db5fd3bd_index.html",
   "status": 200,
   "ctype": "text/x-component"
  },
@@ -1029,11 +1004,6 @@
   "status": 200,
   "ctype": "text/x-component"
  },
- "https://zenless.tools/zh/leveling-calculator?_rsc=gQmuHCA39EVTbg3d": {
-  "file": "zh/leveling-calculator/__q/1efe3b398a42b06c_index.html",
-  "status": 200,
-  "ctype": "text/x-component"
- },
  "https://zenless.tools/zh/comic-generator?_rsc=gQmuHCA39EVTbg3d": {
   "file": "zh/comic-generator/__q/9588962dd77e2fcd_index.html",
   "status": 200,
@@ -1046,11 +1016,6 @@
  },
  "https://zenless.tools/zh/whats-new?_rsc=gQmuHCA39EVTbg3d": {
   "file": "zh/whats-new/__q/ddaab31b63e8f8b4_index.html",
-  "status": 200,
-  "ctype": "text/x-component"
- },
- "https://zenless.tools/zh/leveling-calculator?_rsc=rowUmNgZxrE_064E": {
-  "file": "zh/leveling-calculator/__q/83422b81b9505933_index.html",
   "status": 200,
   "ctype": "text/x-component"
  },
@@ -1123,36 +1088,6 @@
   "file": "images/attributes/__q/f4c046f4fb975ed7_attribute_electric.webp",
   "status": 200,
   "ctype": "image/webp"
- },
- "https://zenless.tools/ru/leveling-calculator?_rsc=gQmuHCA39EVTbg3d": {
-  "file": "ru/leveling-calculator/__q/da476526efb0fba5_index.html",
-  "status": 200,
-  "ctype": "text/x-component"
- },
- "https://zenless.tools/leveling-calculator?_rsc=gQmuHCA39EVTbg3d": {
-  "file": "leveling-calculator/__q/1c8d97c168531155_index.html",
-  "status": 200,
-  "ctype": "text/x-component"
- },
- "https://zenless.tools/ru/leveling-calculator?_rsc=rowUmNgZxrE_064E": {
-  "file": "ru/leveling-calculator/__q/85978389cd8ef759_index.html",
-  "status": 200,
-  "ctype": "text/x-component"
- },
- "https://zenless.tools/leveling-calculator?_rsc=0XaumcaB5CrExiKf": {
-  "file": "leveling-calculator/__q/291580825a06abd4_index.html",
-  "status": 200,
-  "ctype": "text/x-component"
- },
- "https://zenless.tools/leveling-calculator?_rsc=seVH9RDCCKHRwsFA": {
-  "file": "leveling-calculator/__q/6705424c6a24a5a9_index.html",
-  "status": 200,
-  "ctype": "text/x-component"
- },
- "https://zenless.tools/ru/leveling-calculator?_rsc=qbejfjE4t2d66VK8": {
-  "file": "ru/leveling-calculator/__q/93683b56713b84ed_index.html",
-  "status": 200,
-  "ctype": "text/x-component"
  },
  "https://zenless.tools/zh/comic-generator?image=C00_01_04_01.webp&open-image=1&_rsc=m0KjzX4W1S-G5G2X": {
   "file": "zh/comic-generator/__q/859ebb29730c694c_index.html",

@@ -1,104 +1,299 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
+<head><script data-zzz-boot-src src="/zzz/boot.js"></script>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>zenless.tools 离线复刻 · 聊天 / 漫画 / 调平</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#080808" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="description" content="绝区零工具箱 —— 聊天生成器、漫画阅读器等绝区零实用工具的离线工作台。" />
+<title>绝区零工具箱</title>
 <link rel="icon" href="/images/icons/Chat-Icon-Small.webp" />
+<link rel="stylesheet" href="/zzz/theme.css" data-zzz-theme />
 <style>
   @font-face{font-family:'ZZZComic';src:url('/_next/static/media/zzz_comic-s.p.1bbdmio7e5wee.woff2') format('woff2');font-display:swap;font-weight:400}
   @font-face{font-family:'ZZZImpact';src:url('/_next/static/media/impact-s.p.1qg4r65tegenw.woff2') format('woff2');font-display:swap}
   *,*::before,*::after{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#080808;color:#efefef;
-    font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif}
-  body{display:flex;flex-direction:column;overflow:hidden;
+  :root{
+    --lime:#d9fa00;
+    --bg:#080808;
+    --line:#2b2a2b;
+    --hdr-h:58px;
+    --safe-t:env(safe-area-inset-top,0px);
+    --safe-b:env(safe-area-inset-bottom,0px);
+    --safe-l:env(safe-area-inset-left,0px);
+    --safe-r:env(safe-area-inset-right,0px);
+  }
+  html,body{margin:0;height:100%;background:var(--bg);color:#efefef;
+    font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
+    -webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;
+    padding-left:var(--safe-l);padding-right:var(--safe-r);
     background-image:
       radial-gradient(circle at 20% 0%,rgba(217,250,0,.07),transparent 55%),
       repeating-linear-gradient(135deg,rgba(255,255,255,.022) 0 1px,transparent 1px 9px)}
-  /* ---------- top bar ---------- */
-  header{flex:0 0 auto;display:flex;align-items:center;gap:18px;height:60px;padding:0 18px;
-    background:linear-gradient(180deg,#141414,#0b0b0b);border-bottom:1px solid #2b2a2b;
-    box-shadow:0 6px 22px rgba(0,0,0,.65);position:relative;z-index:10}
+
+  /* ================= 顶栏 ================= */
+  header{flex:0 0 auto;position:relative;z-index:20;
+    display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;
+    padding:calc(8px + var(--safe-t)) 14px 8px;
+    background:linear-gradient(180deg,#141414,#0b0b0b);
+    border-bottom:1px solid var(--line);
+    box-shadow:0 6px 22px rgba(0,0,0,.65)}
   header::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;
     background:linear-gradient(90deg,transparent,#d9fa00aa 22%,#d9fa0055 50%,transparent)}
-  .brand{display:flex;align-items:center;gap:10px;min-width:0}
-  .logo{width:30px;height:30px;background:url('/images/icons/Chat-Icon-Small.webp') center/contain no-repeat;filter:drop-shadow(0 0 6px rgba(217,250,0,.35))}
-  .brand h1{margin:0;font:400 15px/1 'ZZZImpact','ZZZComic',Inter,sans-serif;letter-spacing:.16em;
-    text-transform:uppercase;color:#fff;white-space:nowrap}
-  .brand .tag{font-size:10px;letter-spacing:.18em;color:#8a8a8a;text-transform:uppercase}
-  /* ---------- tabs ---------- */
-  nav{display:flex;align-items:center;gap:8px;margin-left:22px}
-  .tab{--cut:9px;position:relative;display:flex;flex-direction:column;gap:2px;padding:7px 20px 6px;
-    border:1px solid #313131;background:#141414;color:#c9c9c9;cursor:pointer;user-select:none;
+  .brand{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:inherit}
+  .brand .logo{flex:0 0 auto;width:34px;height:34px;
+    background:url('/images/icons/Chat-Icon-Small.webp') center/contain no-repeat;
+    filter:drop-shadow(0 0 6px rgba(217,250,0,.35))}
+  .brand-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .brand-text strong{font:400 16px/1.1 'ZZZComic',Inter,sans-serif;letter-spacing:.06em;color:#fff;white-space:nowrap}
+  .brand-text em{font:400 9px/1 'ZZZImpact',Inter,sans-serif;letter-spacing:.22em;color:#7d7d7d;
+    text-transform:uppercase;font-style:normal;white-space:nowrap}
+
+  /* 标签页 */
+  nav{display:flex;align-items:center;gap:8px;min-width:0;justify-self:center}
+  .tab{--cut:9px;position:relative;display:flex;flex-direction:column;gap:2px;
+    padding:8px 22px 7px;border:1px solid #313131;background:#141414;color:#c9c9c9;
+    cursor:pointer;user-select:none;font:inherit;
     clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
-    transition:background .16s,color .16s,border-color .16s,transform .16s}
-  .tab .zh{font-size:13px;font-weight:700;letter-spacing:.04em}
-  .tab .en{font:400 9px/1 'ZZZImpact',Inter,sans-serif;letter-spacing:.2em;color:#6f6f6f;text-transform:uppercase}
+    transition:background .16s,color .16s,border-color .16s,transform .16s;
+    -webkit-tap-highlight-color:transparent}
+  .tab .zh{font-size:13px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
+  .tab .en{font:400 9px/1 'ZZZImpact',Inter,sans-serif;letter-spacing:.2em;color:#6f6f6f;text-transform:uppercase;white-space:nowrap}
   .tab:hover{border-color:#5a5a5a;color:#fff;background:#1c1c1c}
-  .tab[aria-selected="true"]{background:#d9fa00;border-color:#d9fa00;color:#0a0a0a;transform:translateY(-1px);
+  .tab[aria-selected="true"]{background:var(--lime);border-color:var(--lime);color:#0a0a0a;transform:translateY(-1px);
     box-shadow:0 0 22px rgba(217,250,0,.28)}
   .tab[aria-selected="true"] .en{color:#3d4600}
-  .tab .idx{position:absolute;top:4px;right:6px;font:400 8px/1 'ZZZImpact',sans-serif;opacity:.5;letter-spacing:.05em}
-  .spacer{flex:1}
-  .meta{display:flex;align-items:center;gap:10px;font-size:11px;color:#8a8a8a;letter-spacing:.06em}
-  .dot{width:6px;height:6px;border-radius:50%;background:#d9fa00;box-shadow:0 0 8px #d9fa00}
-  .btn{--cut:7px;padding:7px 13px;border:1px solid #313131;background:#141414;color:#cfcfcf;font-size:11px;
-    letter-spacing:.08em;cursor:pointer;
-    clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
-    transition:.15s}
-  .btn:hover{color:#0a0a0a;background:#d9fa00;border-color:#d9fa00}
-  /* ---------- stage ---------- */
+  .tab .idx{position:absolute;top:4px;right:6px;font:400 8px/1 'ZZZImpact',sans-serif;opacity:.5}
+  .tab[aria-selected="true"] .idx{opacity:.55}
+
+  /* 操作区 */
+  .actions{display:flex;align-items:center;gap:8px;justify-self:end}
+  .icon-btn{width:38px;height:38px;display:grid;place-items:center;padding:0;
+    border:1px solid #313131;background:#141414;color:#cfcfcf;cursor:pointer;
+    clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);
+    transition:.15s;-webkit-tap-highlight-color:transparent}
+  .icon-btn svg{width:18px;height:18px}
+  .icon-btn:hover,.icon-btn[aria-expanded="true"]{color:#0a0a0a;background:var(--lime);border-color:var(--lime)}
+  .icon-btn:focus-visible,.tab:focus-visible,.menu a:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+
+  /* 更多菜单 */
+  .menu{position:absolute;top:calc(100% + 6px);right:calc(14px + var(--safe-r));z-index:30;
+    min-width:190px;display:flex;flex-direction:column;padding:6px;
+    background:#131313;border:1px solid #333;box-shadow:0 18px 40px rgba(0,0,0,.7);
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+  .menu[hidden]{display:none}
+  .menu a{display:flex;align-items:center;gap:8px;padding:11px 12px;color:#d8d8d8;text-decoration:none;
+    font-size:13px;letter-spacing:.04em;border-bottom:1px solid #1e1e1e}
+  .menu a:last-child{border-bottom:0}
+  .menu a:hover{background:#1d1d1d;color:var(--lime)}
+  .menu a span.k{font:400 9px/1 'ZZZImpact',sans-serif;letter-spacing:.16em;color:#5d5d5d;text-transform:uppercase;margin-left:auto}
+
+  /* ================= 舞台 ================= */
   main{position:relative;flex:1 1 auto;min-height:0;background:#0a0a0a}
-  iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;pointer-events:none;transition:opacity .18s}
+  iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;
+    opacity:0;pointer-events:none;transition:opacity .18s}
   iframe.active{opacity:1;pointer-events:auto}
   .loader{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-    background:#0a0a0a;color:#7d7d7d;font-size:12px;letter-spacing:.22em;text-transform:uppercase;z-index:5;transition:opacity .25s}
+    background:#0a0a0a;color:#7d7d7d;font-size:12px;letter-spacing:.22em;text-transform:uppercase;z-index:5;
+    transition:opacity .25s}
   .loader.hide{opacity:0;pointer-events:none}
   .bar{width:150px;height:2px;background:#1f1f1f;overflow:hidden}
-  .bar i{display:block;height:100%;width:40%;background:#d9fa00;animation:sweep 1.05s ease-in-out infinite}
+  .bar i{display:block;height:100%;width:40%;background:var(--lime);animation:sweep 1.05s ease-in-out infinite}
   @keyframes sweep{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}
-  .hint{position:absolute;right:12px;bottom:10px;z-index:6;font-size:10px;letter-spacing:.14em;color:#4f4f4f;
-    text-transform:uppercase;pointer-events:none}
-  @media (max-width:900px){.brand .tag,.meta{display:none}.tab{padding:6px 12px 5px}}
+  .hint{position:absolute;right:12px;bottom:calc(10px + var(--safe-b));z-index:6;
+    font-size:10px;letter-spacing:.14em;color:#4f4f4f;text-transform:uppercase;pointer-events:none}
+
+  /* ================= 强制横屏（移动端竖屏打开漫画阅读器） =================
+     做法：内容区旋转 90° 并换成「横屏视口尺寸」，页面内的媒体查询随之按横屏渲染；
+     顶栏保持正向、收窄，并出现「退出横屏」按钮。 */
+  #lsExit{display:none}
+  html.force-landscape body{overflow:hidden}
+  html.force-landscape .menu{display:none!important}
+  html.force-landscape header{grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"lsbrand lstabs lsactions";grid-template-rows:auto;
+    padding:calc(4px + var(--safe-t)) 8px 4px;gap:8px;align-items:center}
+  html.force-landscape .brand{grid-area:lsbrand}
+  html.force-landscape nav{grid-area:lstabs}
+  html.force-landscape .actions{grid-area:lsactions}
+  html.force-landscape .brand .logo{width:26px;height:26px}
+  html.force-landscape .brand-text{display:none}
+  html.force-landscape nav{justify-self:stretch;justify-content:center}
+  html.force-landscape .tab{min-height:32px;padding:3px 12px;flex:0 1 auto}
+  html.force-landscape .tab .zh{font-size:12px}
+  html.force-landscape .tab .en,html.force-landscape .tab .idx{display:none}
+  html.force-landscape .icon-btn{width:32px;height:32px}
+  html.force-landscape #solo,html.force-landscape #full,html.force-landscape #more,html.force-landscape #reload{display:none}
+  html.force-landscape #lsExit{display:inline-flex;align-items:center;justify-content:center;width:auto;
+    padding:0 10px;height:32px;background:var(--lime);color:#0a0a0a;border-color:var(--lime);
+    font-size:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+  html.force-landscape main{position:absolute;left:var(--ls-cx);top:var(--ls-cy);z-index:5;
+    width:var(--ls-w);height:var(--ls-h);
+    transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center;
+    background:#000;box-shadow:0 0 0 100vmax #000}
+  html.force-landscape .hint{display:none}
+
+  /* ================= 移动端 ================= */
+  @media (max-width:820px){
+    header{grid-template-columns:1fr auto;grid-template-areas:"brand actions" "tabs tabs";
+      gap:8px;padding:calc(7px + var(--safe-t)) 12px 9px}
+    .brand{grid-area:brand}
+    .actions{grid-area:actions}
+    nav{grid-area:tabs;justify-self:stretch;gap:8px}
+    .tab{flex:1 1 0;align-items:center;padding:9px 10px 8px;min-height:46px;justify-content:center}
+    .tab .en{font-size:8px;letter-spacing:.16em}
+    .tab .idx{top:3px;right:5px}
+    .icon-btn{width:42px;height:42px}
+    .brand .logo{width:32px;height:32px}
+    .brand-text strong{font-size:15px}
+    .brand-text em{font-size:8px;letter-spacing:.18em}
+    .hint{display:none}
+    .ls-chip{padding:5px 6px 5px 10px;font-size:10px}
+    .ls-chip button{min-height:34px;padding:6px 9px}
+  }
+  @media (max-width:420px){
+    .brand-text em{display:none}
+    .tab .en{display:none}
+    .tab{min-height:44px;font-size:13px}
+  }
+  @media (min-width:821px){
+    .ls-chip{display:none!important}
+  }
+  /* 横屏手机：顶栏收窄，把空间留给内容 */
+  @media (max-height:480px) and (orientation:landscape){
+    header{grid-template-columns:auto 1fr auto;grid-template-areas:none;padding:6px 12px 6px;gap:10px}
+    .brand-text em{display:none}
+    .tab{padding:5px 16px 5px;min-height:36px}
+    .icon-btn{width:34px;height:34px}
+    .brand .logo{width:28px;height:28px}
+  }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">
-    <div class="logo"></div>
-    <div>
-      <h1>zenless.tools</h1>
-      <div class="tag">offline mirror · 离线复刻</div>
-    </div>
-  </div>
+  <a class="brand" href="/zh" target="_blank" rel="noopener" title="打开站点首页">
+    <span class="logo"></span>
+    <span class="brand-text">
+      <strong>绝区零工具箱</strong>
+      <em>zzz toolbox · offline</em>
+    </span>
+  </a>
 
   <nav id="tabs" role="tablist" aria-label="工具切换"></nav>
 
-  <div class="spacer"></div>
-  <div class="meta"><span class="dot"></span><span>本地资源已内置</span></div>
-  <button class="btn" id="reload" title="重新加载当前页面">刷新</button>
-  <button class="btn" id="solo" title="在新标签页单独打开当前工具">单独打开</button>
-  <button class="btn" id="full" title="浏览器全屏">全屏</button>
+  <div class="actions">
+    <button class="icon-btn" id="reload" type="button" title="刷新当前工具" aria-label="刷新">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+    <button class="icon-btn" id="solo" type="button" title="在新标签页单独打开" aria-label="单独打开">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-8 8"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg>
+    </button>
+    <button class="icon-btn" id="full" type="button" title="全屏" aria-label="全屏">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>
+    </button>
+    <button class="icon-btn" id="more" type="button" title="更多" aria-label="更多" aria-haspopup="true" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+    </button>
+    <button class="icon-btn" id="lsExit" type="button" title="退出横屏阅读">退出横屏</button>
+  </div>
+
+  <div class="menu" id="menu" hidden>
+    <a href="/zh" data-prefix>首页<span class="k">home</span></a>
+    <a href="/zh/comic-generator/combiner" data-prefix>图片合并器<span class="k">combiner</span></a>
+    <a href="/zh/whats-new" data-prefix>变更日志<span class="k">changelog</span></a>
+    <a href="/zh/what-is-this" data-prefix>关于项目<span class="k">about</span></a>
+    <a href="/zh/feedback" data-prefix>反馈<span class="k">feedback</span></a>
+  </div>
 </header>
 
 <main id="stage">
   <div class="loader" id="loader"><div class="bar"><i></i></div><div id="loaderText">loading</div></div>
-  <div class="hint">alt + 1 / 2 / 3 切换</div>
+  <div class="hint">1 / 2 切换</div>
 </main>
 
 <script>
 (function () {
+  // 语言前缀：/zh（默认）、/ru、或空（英文）
+  var params = new URLSearchParams(location.search);
+  var LANG = params.get('lang');
+  if (LANG !== 'ru' && LANG !== 'zh' && LANG !== 'en') LANG = 'zh';
+  var PREFIX = LANG === 'en' ? '' : '/' + LANG;
+
   var PAGES = [
-    { id: 'chat',     label: '聊天生成器', en: 'chat generator',      url: '/zh/chat-generator' },
-    { id: 'comic',    label: '漫画生成器', en: 'comic generator',     url: '/zh/comic-generator' },
-    { id: 'leveling', label: '调平计算器', en: 'leveling calculator', url: '/zh/leveling-calculator' }
+    { id: 'chat',  label: '聊天生成器', en: 'chat generator',  url: PREFIX + '/chat-generator' },
+    { id: 'comic', label: '漫画阅读器', en: 'comic reader',    url: PREFIX + '/comic-generator' }
   ];
   var stage = document.getElementById('stage');
   var tabs = document.getElementById('tabs');
   var loader = document.getElementById('loader');
   var loaderText = document.getElementById('loaderText');
+  var menu = document.getElementById('menu');
+  var moreBtn = document.getElementById('more');
   var frames = {};
   var current = null;
+  var rotationUnlocked = false;
+
+  /* 语言前缀应用到菜单链接 */
+  Array.prototype.forEach.call(menu.querySelectorAll('a[data-prefix]'), function (a) {
+    a.setAttribute('href', PREFIX + a.getAttribute('href').replace(/^\/(zh|ru)/, ''));
+  });
+
+  function isCoarse() {
+    return (window.matchMedia && window.matchMedia('(pointer:coarse)').matches) ||
+      /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent);
+  }
+  function vpSize() {
+    var vv = window.visualViewport;
+    return { w: Math.round(vv ? vv.width : window.innerWidth), h: Math.round(vv ? vv.height : window.innerHeight) };
+  }
+  function wantsLandscape() {
+    if (rotationUnlocked) return false;
+    if (current !== 'comic') return false;
+    if (!isCoarse()) return false;
+    var s = vpSize();
+    return s.h > s.w;
+  }
+  function syncOrientation() {
+    var root = document.documentElement;
+    var want = wantsLandscape();
+    if (want) {
+      root.classList.add('force-landscape');
+      // 顶栏会因横屏而收窄，先应用类名再量高度，得到真实的内容区高度
+      var hdr = document.querySelector('header').getBoundingClientRect().height;
+      var s = vpSize();
+      var stageH = Math.max(220, s.h - hdr);
+      stage.style.setProperty('--ls-w', stageH + 'px'); // 横屏后的宽
+      stage.style.setProperty('--ls-h', s.w + 'px');    // 横屏后的高
+      stage.style.setProperty('--ls-cx', (s.w / 2) + 'px');
+      stage.style.setProperty('--ls-cy', (hdr + stageH / 2) + 'px');
+    } else if (root.classList.contains('force-landscape')) {
+      root.classList.remove('force-landscape');
+    }
+  }
+  /* 尝试调用系统层横屏锁定（Android Chrome 全屏下可用，iOS 不支持则自动退化） */
+  function tryRealLandscape() {
+    if (!isCoarse() || current !== 'comic') return;
+    var s = vpSize();
+    if (s.w > s.h) return;
+    var root = document.documentElement;
+    var req = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (!req) return syncOrientation();
+    Promise.resolve(req.call(root)).then(function () {
+      if (screen.orientation && screen.orientation.lock) {
+        return screen.orientation.lock('landscape').catch(function () {});
+      }
+    }).then(syncOrientation, syncOrientation);
+  }
+  function releaseLandscape() {
+    try {
+      if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    } catch (e) {}
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+    syncOrientation();
+  }
 
   PAGES.forEach(function (p, i) {
     var b = document.createElement('button');
@@ -108,7 +303,11 @@
     b.setAttribute('aria-selected', 'false');
     b.dataset.id = p.id;
     b.innerHTML = '<span class="idx">0' + (i + 1) + '</span><span class="zh">' + p.label + '</span><span class="en">' + p.en + '</span>';
-    b.addEventListener('click', function () { activate(p.id); });
+    b.addEventListener('click', function () {
+      var fresh = current !== p.id;
+      activate(p.id);
+      if (fresh && p.id === 'comic') tryRealLandscape();
+    });
     tabs.appendChild(b);
   });
 
@@ -118,6 +317,7 @@
     var f = document.createElement('iframe');
     f.title = p.label;
     f.setAttribute('data-page', id);
+    f.setAttribute('allow', 'fullscreen; accelerometer; gyroscope');
     f.addEventListener('load', function () { if (current === id) loader.classList.add('hide'); });
     frames[id] = f;
     stage.appendChild(f);
@@ -128,7 +328,8 @@
     var p = PAGES.filter(function (x) { return x.id === id; })[0];
     if (!p) p = PAGES[0];
     id = p.id;
-    if (current === id) return;
+    if (current === id) { syncOrientation(); return; }
+    var leaving = current;
     current = id;
     Array.prototype.forEach.call(tabs.children, function (t) {
       t.setAttribute('aria-selected', String(t.dataset.id === id));
@@ -143,32 +344,67 @@
       loader.classList.add('hide');
     }
     f.classList.add('active');
-    document.title = p.label + ' · zenless.tools 离线复刻';
+    document.title = p.label + ' · 绝区零工具箱';
     if (push !== false) history.replaceState(null, '', '#' + id);
-    try { localStorage.setItem('zzz-mirror-tab', id); } catch (e) {}
+    try { localStorage.setItem('zzz-shell-tab', id); } catch (e) {}
+    if (leaving === 'comic' && id !== 'comic') {
+      rotationUnlocked = false;
+      releaseLandscape();
+    }
+    syncOrientation();
   }
 
   document.getElementById('reload').addEventListener('click', function () {
-    var f = frames[current]; if (f) f.contentWindow.location.reload();
+    var f = frames[current];
+    if (f) { loader.classList.remove('hide'); f.contentWindow.location.reload(); }
   });
   document.getElementById('solo').addEventListener('click', function () {
     var p = PAGES.filter(function (x) { return x.id === current; })[0];
-    if (p) window.open(p.url, '_blank');
+    if (p) window.open(p.url, '_blank', 'noopener');
   });
   document.getElementById('full').addEventListener('click', function () {
     var el = document.documentElement;
-    if (!document.fullscreenElement) (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
-    else document.exitFullscreen();
+    if (!document.fullscreenElement) {
+      var fn = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (fn) Promise.resolve(fn.call(el)).catch(function () {});
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
   });
+  document.getElementById('lsExit').addEventListener('click', function () {
+    rotationUnlocked = true;
+    releaseLandscape();
+  });
+
+  moreBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var open = menu.hasAttribute('hidden');
+    if (open) { menu.removeAttribute('hidden'); moreBtn.setAttribute('aria-expanded', 'true'); }
+    else { menu.setAttribute('hidden', ''); moreBtn.setAttribute('aria-expanded', 'false'); }
+  });
+  document.addEventListener('click', function () {
+    if (!menu.hasAttribute('hidden')) {
+      menu.setAttribute('hidden', '');
+      moreBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
   document.addEventListener('keydown', function (e) {
-    if (!e.altKey) return;
-    var i = ['1', '2', '3'].indexOf(e.key);
-    if (i >= 0) { e.preventDefault(); activate(PAGES[i].id); }
+    if (e.altKey) {
+      var i = ['1', '2'].indexOf(e.key);
+      if (i >= 0 && PAGES[i]) { e.preventDefault(); activate(PAGES[i].id); }
+    }
   });
-  window.addEventListener('hashchange', function () { activate(location.hash.replace('#', '') || 'chat', false); });
+  window.addEventListener('hashchange', function () {
+    activate(location.hash.replace('#', '') || 'chat', false);
+  });
+  window.addEventListener('resize', syncOrientation);
+  window.addEventListener('orientationchange', function () { setTimeout(syncOrientation, 180); });
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', syncOrientation); }
+  document.addEventListener('fullscreenchange', syncOrientation);
 
   var remembered = null;
-  try { remembered = localStorage.getItem('zzz-mirror-tab'); } catch (e) {}
+  try { remembered = localStorage.getItem('zzz-shell-tab'); } catch (e) {}
   activate(location.hash.replace('#', '') || remembered || 'chat', false);
 })();
 </script>
