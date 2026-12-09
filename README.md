@@ -7,8 +7,7 @@
 把 [zenless.tools](https://zenless.tools) 的工具页抓成本地静态镜像，再在上面做的一层**品牌化 + 移动端优化**的外壳。
 项目根目录跑一个零依赖 Node 静态服务器，局域网内手机 / 平板 / 电脑都能直接打开。
 
-> 注：`site/images/`（约 281 MB 的立绘 / 漫画图等素材）与截图**不入库**（版权与体积原因）。
-> 克隆后需要跑一次 `npm run mirror` 抓取，或从已有镜像的机器上把 `site/images/` 拷贝进来。
+> 仓库里已包含 `site/images/`（约 281 MB 的立绘、漫画章节图等素材），克隆下来即可直接运行；素材版权归原作者与 HoYoverse 所有。
 
 ## 站点结构（层级）
 
@@ -42,6 +41,11 @@ npm run serve            # = node scripts/serve.mjs 8099
 \`\`\`
 
 服务默认监听 \`0.0.0.0\`，局域网手机/平板可直接访问：
+
+**在线预览（GitHub Pages）**：<https://yangziyuezy.github.io/ZZZTools/>
+> Pages 是纯静态托管，首页由 JS 按浏览器语言跳转到 `/zh`、`/ru`、`/en`；本地 Node 服务则由 `Accept-Language` 直接返回对应语言。
+
+### 本地 / 局域网
 
 | 用途 | 链接 |
 | --- | --- |
@@ -164,3 +168,26 @@ shots/                     # 线上 / 本地 / 差分截图
 - 依据 AGPL-3.0 §13，通过网络提供本程序（例如在局域网里跑这个服务）时，也应向使用者提供对应源码。
 - **素材归属**：`site/` 下镜像自 zenless.tools 的页面内容、游戏立绘、漫画图、字体等素材，版权归原作者与 HoYoverse 所有，**不在本项目的 AGPL 授权范围内**；本项目只对自己写的代码（`scripts/`、`site/zzz/`、`site/app/`、`site/en/`、README 等）声明许可。
 - 反馈与联系：<anxueshan2022@outlook.com>
+
+## 部署（GitHub Pages）
+
+推送到 `main` 会自动触发 `.github/workflows/pages.yml`：
+
+1. `actions/checkout` + `setup-node`（静态构建只用 Node 内置模块，不装依赖）
+2. `BASE_PATH=/<repo>` → `node scripts/build-static.mjs` 生成 `dist/`
+3. `upload-pages-artifact` + `deploy-pages` 发布
+
+也可以本地构建预览：
+
+```bash
+node scripts/build-static.mjs              # 输出 dist/，默认 BASE_PATH=/ZZZTools
+BASE_PATH= node scripts/build-static.mjs   # 部署在根域名（<user>.github.io 仓库）
+```
+
+`scripts/build-static.mjs` 会做三件事：
+
+- 按与本地服务相同的规则改写文案（品牌、漫画阅读器、反馈邮箱）；
+- 给站内绝对路径加 `BASE_PATH` 前缀，并在 HTML 里注入 `window.__ZZZ_BASE`（工作台与 boot.js 的运行时跳转都用它）；
+- 生成 `/` 的语言自适应跳转页、`404.html` 与 `.nojekyll`。
+
+> 静态托管没有服务端兜底：RSC 预取（`?_rsc=`）与 `/feedback` 重定向不可用，页面间跳转会退化成整页刷新；反馈入口本身已是 mailto 链接。
