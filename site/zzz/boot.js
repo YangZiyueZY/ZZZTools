@@ -346,6 +346,14 @@
     window.addEventListener('resize', revealBrand);
     legacyWorkbenchRedirect();
     comicRedirect();
+    // 静态托管上 React 会因尾斜杠水合失败而整树重渲染，把我们在 head 里加的类/样式冲掉，这里持续兜底
+    function reassert() {
+      if (embedded && !html.classList.contains('zzz-embedded')) html.classList.add('zzz-embedded');
+      ensureTheme();
+    }
+    setTimeout(reassert, 400);
+    setTimeout(reassert, 1200);
+    setTimeout(reassert, 2600);
     if (!window.MutationObserver || !doc.body) return;
     var queue = [];
     var scheduled = false;
@@ -363,6 +371,7 @@
         var nodes = queue.splice(0, 40);
         for (var k = 0; k < nodes.length; k++) {
           try { fixText(nodes[k]); hideCommunity(nodes[k]); hideLeveling(nodes[k]); fixLangLinks(nodes[k]); fixFeedbackLinks(nodes[k]); fixInternalLinks(nodes[k]); } catch (e) {}
+          reassert();
         }
       });
     }).observe(doc.body, { childList: true, subtree: true });
